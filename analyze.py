@@ -25,6 +25,18 @@ class Point(NamedTuple):
     session_time: float
 
 
+def sector_time(row, number):
+    """EA'nın dakika ve milisaniye alanlarını tek süreye çevir."""
+    minutes = getattr(row, f"m_sector{number}TimeMinutesPart")
+    ms = getattr(row, f"m_sector{number}TimeMSPart")
+    return (minutes * 60000 + ms or None) if ms < 60000 else None
+
+
+def history_times(row):
+    flags = row.m_lapValidBitFlags
+    return tuple(sector_time(row, i) if flags & (1 << i) else None for i in (1, 2, 3))
+
+
 @dataclass
 class Lap:
     points: list[Point] = field(default_factory=list)
@@ -33,6 +45,20 @@ class Lap:
     pit: bool = False
     rewound: bool = False
     tyre: str = "—"
+    first_two: tuple = (None, None)
+    history: tuple | None = None
+
+    def splits(self):
+        """Geçmiş varsa sektör geçerlilik bitlerini koru. Yoksa S3'ü kalan süreden bul."""
+        if self.history is not None:
+            return self.history
+        s1, s2 = self.first_two
+        remaining = self.time_ms - s1 - s2 if s1 and s2 else 0
+        return (s1, s2, remaining if remaining > 0 else None)
+
+    @property
+    def derived_s3(self):
+        return self.history is None and self.splits()[2] is not None
 
     def issue(self, length):
         if self.rewound:
@@ -60,6 +86,7 @@ class Run:
         self.pending = OrderedDict()
         self.length = 0
         self.track = -1
+        self.boundaries = None
         self.tyre = "—"
         self.timeline = Timeline()
 
@@ -72,6 +99,7 @@ class Run:
                 lap.points = [p for p in lap.points if p.session_time < target]
                 lap.rewound = True
                 lap.time_ms = 0
+                lap.first_two, lap.history = (None, None), None
         self.tyre = "—"
 
     def consume(self, packet, action=None):
@@ -85,6 +113,7 @@ class Run:
             self.laps.clear()
             self.pending.clear()
             self.tyre = "—"
+            self.length, self.track, self.boundaries = 0, -1, None
         if action in ("restart", "partial"):
             timing = packet.m_lapData[player]
             number = timing.m_currentLapNum
@@ -100,6 +129,8 @@ class Run:
                 self.laps[number].rewound = True
         if kind == 1:
             self.length, self.track = packet.m_trackLength, packet.m_trackId
+            s2, s3 = packet.m_sector2LapDistanceStart, packet.m_sector3LapDistanceStart
+            self.boundaries = (s2, s3) if 0 < s2 < s3 < self.length else None
         elif kind == 3 and packet.m_eventStringCode == b"FLBK":
             target = event_details(packet)[2]["flashbackSessionTime"]
             if target is not None:
@@ -114,6 +145,7 @@ class Run:
                 if record.m_lapTimeInMS and (record.m_lapValidBitFlags & 1 or i + 1 < packet.m_numLaps):
                     lap = self.laps[i + 1]
                     lap.time_ms = record.m_lapTimeInMS
+                    lap.history = history_times(record)
                     lap.invalid |= not bool(record.m_lapValidBitFlags & 1)
         elif kind in (2, 6):
             # UDP sırası değişebilir. Yalnız aynı oyuncu ve oyun karesini birleştir.
@@ -126,6 +158,10 @@ class Run:
                     self.pending.pop(key, None)
                     return
                 lap = self.laps[number]
+                if timing.m_sector in (1, 2):
+                    s1 = sector_time(timing, 1) or lap.first_two[0]
+                    s2 = sector_time(timing, 2) if timing.m_sector == 2 else None
+                    lap.first_two = s1, s2 or lap.first_two[1]
                 lap.invalid |= bool(timing.m_currentLapInvalid)
                 lap.pit |= bool(timing.m_pitStatus or timing.m_driverStatus in (2, 3))
                 if timing.m_lastLapTimeInMS and number > 1:
@@ -186,10 +222,20 @@ def time_delta(reference, comparison):
     return result
 
 
-def chart(title, unit, series, length, low, high):
+def chart(title, unit, series, length, low, high, boundaries=None):
     width, height = 1000, 170
     parts = [f'<section><h2>{title} <small>{unit}</small></h2>',
-             f'<svg viewBox="0 0 1080 225" role="img" aria-label="{title}, {unit}">']
+             f'<svg viewBox="0 -16 1080 241" role="img" aria-label="{title}, {unit}">']
+    if boundaries:
+        edges = (0, *boundaries, length)
+        parts.append('<g class="trackMarks">')
+        for i, (start, end) in enumerate(zip(edges, edges[1:]), 1):
+            x = 56 + start / length * width
+            center = 56 + (start + end) / (2 * length) * width
+            if i > 1:
+                parts.append(f'<path d="M{x:.2f} 10v176"/>')
+            parts.append(f'<text x="{center:.2f}" y="2" text-anchor="middle">S{i}</text>')
+        parts.append('</g>')
     for i in range(5):
         y = 16 + i * height / 4
         value = high - i * (high - low) / 4
@@ -208,6 +254,38 @@ def chart(title, unit, series, length, low, high):
                           for distance, value in points)
         parts.append(f'<polyline class="line{idx}" points="{coords}"/>')
     parts.append("</svg></section>")
+    return "".join(parts)
+
+
+def split_summary(run, selected):
+    if not selected:
+        return ""
+    laps = [run.laps[n] for n in selected]
+    edges = (0, *run.boundaries, run.length) if run.boundaries else None
+    labels = ["Sektör", "Mesafe"] + [f"Tur {n}" for n in selected]
+    if len(laps) == 2:
+        labels.append(f"Tur {selected[1]} − Tur {selected[0]}")
+    parts = ['<input id="showSectors" type="checkbox" checked>',
+             '<label for="showSectors">Sektörler</label>',
+             '<div class="table splitSummary"><table><thead><tr>',
+             *(f'<th scope="col">{label}</th>' for label in labels), '</tr></thead><tbody>']
+    for i in range(3):
+        meters = f"{round(edges[i], 1):g}–{round(edges[i+1], 1):g} m" if edges else "—"
+        parts.append(f'<tr><th scope="row">S{i+1}</th><td>{meters}</td>')
+        values = [lap.splits()[i] for lap in laps]
+        for lap, value in zip(laps, values):
+            star = "*" if i == 2 and lap.derived_s3 else ""
+            parts.append(f"<td>{lap_time(value)}{star}</td>")
+        if len(values) == 2:
+            gap = f"{(values[1]-values[0])/1000:+.3f} s" if all(values) else "—"
+            parts.append(f"<td>{gap}</td>")
+        parts.append("</tr>")
+    parts.append("</tbody></table>")
+    if not edges:
+        parts.append("<small>Sektör sınırları kayıtta eksik veya geçersiz.</small>")
+    if any(lap.derived_s3 for lap in laps):
+        parts.append("<small>* S3, tur süresinden S1 ve S2 çıkarılarak hesaplandı.</small>")
+    parts.append("</div>")
     return "".join(parts)
 
 
@@ -235,13 +313,13 @@ def render(run, selected, title, source, rejected):
             cap = 100
             if field_name == "speed":
                 cap = max(40, math.ceil(max(v for line in series for _, v in line) / 40) * 40)
-            charts.append(chart(label, unit, series, run.length, 0, cap))
+            charts.append(chart(label, unit, series, run.length, 0, cap, run.boundaries))
     if len(selected) == 2:
         first, second = selected_laps
         delta = time_delta(first.points, second.points)
         bound = max(0.1, math.ceil(max(abs(v) for _, v in delta) * 10) / 10)
         charts.insert(1, chart(f"Zaman farkı · Tur {selected[1]} − Tur {selected[0]}", "s",
-                               [delta], run.length, -bound, bound))
+                               [delta], run.length, -bound, bound, run.boundaries))
         gap = (second.time_ms - first.time_ms) / 1000
         note = (f"Finiş farkı {gap:+.3f} s. Grafikte pozitif değer, {selected[1]}. turun "
                 f"aynı mesafeye {selected[0]}. turdan daha geç ulaştığını gösterir.")
@@ -255,7 +333,8 @@ def render(run, selected, title, source, rejected):
     template = Template(Path(__file__).with_name("report_template.html").read_text(encoding="utf-8"))
     return template.substitute(title=escape(title), source=escape(source), legend="".join(legend),
                                count=len(usable), length=run.length or "—", rejected=rejected,
-                               note=note, charts="".join(charts), rows="".join(rows))
+                               note=note, sectors=split_summary(run, selected),
+                               charts="".join(charts), rows="".join(rows))
 
 
 def main():

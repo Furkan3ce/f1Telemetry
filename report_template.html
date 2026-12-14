@@ -27,6 +27,14 @@ svg{display:block;width:100%;min-width:630px}
 text{fill:var(--muted);font:15px Consolas,monospace}
 .grid{stroke:var(--grid)}
 .zero{stroke:var(--muted);stroke-dasharray:3 5}
+.trackMarks path{stroke:var(--muted);stroke-dasharray:5 4}
+.trackMarks text{fill:var(--fg);font-weight:bold}
+#showSectors{accent-color:var(--ref);width:18px;height:18px;vertical-align:middle;margin:0 10px 0 0}
+label[for="showSectors"]{cursor:pointer;font-weight:600;vertical-align:middle}
+#showSectors:not(:checked)~.splitSummary,#showSectors:not(:checked)~section .trackMarks{display:none}
+.splitSummary tbody th{color:var(--fg);font-weight:700}
+.splitSummary td:nth-child(3){color:var(--ref)}
+.splitSummary td:nth-child(4){color:var(--alt)}
 polyline{stroke:var(--ref);stroke-width:2.6;fill:none;stroke-linejoin:round}
 .line1{stroke:var(--alt);stroke-dasharray:8 5}
 table{width:100%;border-collapse:collapse;white-space:nowrap}
@@ -44,6 +52,7 @@ footer{font-size:14px;margin:22px 0}
 <div class="numbers"><span>Pist uzunluğu $length m</span><span>$count tur karşılaştırılabilir</span><span>$rejected paket reddedildi</span></div>
 <div class="legend">$legend</div>
 <p>$note</p>
+$sectors
 $charts
 <div class="table">
 <h2>Tur dökümü</h2>

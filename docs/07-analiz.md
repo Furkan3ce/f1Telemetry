@@ -23,9 +23,9 @@
 
 A turunda 100 m’de 2.000 ms, 120 m’de 2.400 ms ölçtük. B turunda örnek 110 m’de geldi. A’nın ara süresini iki noktanın tam ortasında 2.200 ms olarak tahmin ederiz. B, 110 m’ye 2.350 ms’de geldiyse fark **+0,150 saniyedir**.
 
-Bu hesap yalnızca iki turun ortak mesafe aralığında yapılır. Grafiğin son örneği finiş çizgisinin önünde olabilir. Üstteki toplam fark kesinleşen tur sürelerine dayanır.
+Bu hesap yalnızca iki turun ortak mesafe aralığında yapılır. Grafiğin son örneği finiş çizgisinin önünde olabilir. **Tüm tur** kartındaki fark kesinleşen tur sürelerine dayanır. [Bir sektörü seçtiğinde](12-sektorler.md) o bölümün girişindeki birikmiş fark çıkarılır.
 
-**Deney.** A için 1. turu, B için 2. turu seç. **Zaman farkı** sonunda `+1.600 s` görürsün. A’yı 2. tur yapınca B 1. tur olur ve sonuç `-1.600 s` çıkar. Kendi kayıtlarında yorum yaparken yakıt, lastik, hava ve trafiği de hesaba kat.
+**Deney.** A için 1. turu, B için 2. turu seç. **Tüm tur** ve **S2** için `+1.600 s` görürsün. A’yı 2. tur yapınca B 1. tur olur ve sonuç `-1.600 s` çıkar. Kendi kayıtlarında yorum yaparken yakıt, lastik, hava ve trafiği de hesaba kat.
 
 [HTML raporu](TERMINAL.md#rapor) aynı tur uygunluk kurallarını kullanır. Panelde ham verinin seyreltilmiş bir görünümü, HTML raporunda tüm eşleşmiş noktalar kullanılır.
 

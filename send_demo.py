@@ -124,7 +124,9 @@ def slow_packets(frame, elapsed, lap, wear):
     session.m_trackId, session.m_sessionType, session.m_trackLength = -1, 15, 3500
     session.m_totalLaps = len(LAPS)
     session.m_trackTemperature, session.m_airTemperature = 34, 24
-    session.m_sector2LapDistanceStart, session.m_sector3LapDistanceStart = 1100, 2250
+    # Sektör başlangıçları iki turda da 52. ve 104. adımlara denk gelir.
+    session.m_sector2LapDistanceStart = 3500 * 52 / DEMO_FRAMES
+    session.m_sector3LapDistanceStart = 3500 * 104 / DEMO_FRAMES
     session.m_pitSpeedLimit, session.m_numWeatherForecastSamples = 80, 1
     session.m_weatherForecastSamples[0] = wire.WeatherForecastSample(15, 5, 1, 33, 1, 24, 2, 8)
     yield bytes(session)

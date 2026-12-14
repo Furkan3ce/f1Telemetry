@@ -31,6 +31,7 @@ Kendi sürüşün için örnek yolunu `recordings` altındaki dosyanın yoluyla 
 - `--laps` ile önce referansı, sonra kıyaslanacak turu belirt. Bu seçeneği atlarsan uygulama en hızlı uygun turu ve ondan farklı son uygun turu seçer.
 - `-o` verilmezse HTML, kaydın yanına aynı kök adla yazılır. Rapor bağımsız açılır. Kayıt oynatmak için `.pwl` dosyasını sakla.
 - Birden fazla seans kimliği bulunursa program liste verir. Rapora istediğin kimliği örneğin `--session 1234` biçiminde ekle.
+- HTML raporunda **Sektörler** kutusu sektör tablosunu ve grafik çizgilerini birlikte açıp kapatır. Tek bir sektöre yakınlaşmak için [panelde tur analizini](../KULLANIM.md#sektorler) aç.
 
 <a id="paket"></a>
 ## Paketleri incele

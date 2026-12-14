@@ -25,6 +25,8 @@ Tablolar `layouts.py` içindeki türleri gösterir. Her başlangıç değeri ken
 
 Tablodaki ID’yi [tek paket sorgusunda](TERMINAL.md#paket) kullanabilirsin. Örneğin ID 6 hız, gaz ve fren alanlarını taşır. Bir kaydın tamamını açmak için [JSONL dışa aktarma](TERMINAL.md#rapor) adımlarını izle.
 
+[Sektör karşılaştırmasında](12-sektorler.md) pist sınırları [PacketSessionData](#packetsessiondata), canlı geçişler [LapData](#lapdata), doğrulanmış süreler [LapHistoryData](#laphistorydata) yapısından okunur.
+
 ## Olay kodları
 
 ID 3 paketinin ayrıntı alanı 12 bayttır. Kullanılan bayt sayısı olay koduna bağlıdır. Örneğin `SGSV` ilk beş baytı kullanır.

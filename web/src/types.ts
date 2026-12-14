@@ -1,10 +1,12 @@
 export type Wheel = { surface:number; inner:number; wear:number|null; psi:number|null; brake:number }
 export type Tyre = { id:number; tyre:string; actual?:string; wear:number; left:number; delta:number; fitted:boolean; ready:boolean }
-export type Lap = { n:number; ms:number; tyre:string; issue:string|null; valid:boolean; points?:number[][] }
+export type Lap = { n:number; ms:number; tyre:string; issue:string|null; valid:boolean; points?:number[][];
+  splits?:(number|null)[]; derivedS3?:boolean }
 export type Data = {
   mode:'game'|'demo'|'replay'; demo:boolean; paused:boolean; ended:boolean; epoch:string; now:number;
   speedFactor:number; recording:boolean; filename:string; count:number; rejected:number; error:string;
   track?:string; air?:number; trackTemp?:number; length?:number; session?:number; total?:number; weather?:number;
+  boundaries?:[number,number]|null; crossings?:[number,number][];
   lap?:number; lapMs?:number; last?:number; best?:number; sector?:number; position?:number; invalid?:boolean;
   rewound?:boolean; distance?:number; pit?:boolean; sectors?:(number|null)[]; bestSectors?:(number|null)[];
   fuel?:number; ers?:number; tyre?:string; age?:number; actual?:string; maxRpm?:number;

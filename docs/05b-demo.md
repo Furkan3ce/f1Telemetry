@@ -21,6 +21,6 @@ Her tur 160 kare sürer. Saniyede 20 kareyle bir tur yaklaşık 8 saniyede oynar
 
 İkinci turda frenleme yaklaşık 1.641 metrede, ilk turda yaklaşık 1.750 metrede başlar. Örnek zaman modeli ikinci tura bu bölgede 1,600 saniye ekler. Hız ve mesafe ayrı üretilir. Bu yüzden demodaki farkı gerçek araç için bir frenleme tavsiyesi olarak yorumlama.
 
-**Deney.** **Tur analizi** içinde önce **Fren**, ardından **Zaman farkı** seç. Farkın arttığı mesafe ile iki fren eğrisinin ayrıldığı mesafeyi karşılaştır.
+**Deney.** **Tur analizi** içinde **S2** kartına tıkla. Önce **Fren**, ardından **Zaman farkı** seç. Farkın arttığı mesafe ile iki fren eğrisinin ayrıldığı mesafeyi karşılaştır. Demoda sektör çizgileri 1.137,5 m ve 2.275 m’dedir. Bunlar turun 52. ve 104. adımlarına karşılık gelir.
 
 [Sonraki ders · Ham kayıt](06-kayit.md) · [Ders dizini](../README.md)

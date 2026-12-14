@@ -6,10 +6,10 @@ Ekrandaki hız değişirken lastik envanteri birkaç saniye aynı kalabilir. [Se
 |---|---|---|
 | 0, 2, 6, 7, 13 | Hareket, zamanlama, telemetri, durum ve ek hareket | 1 saniye |
 | 10 | Hasar ve aşınma | 2 saniye |
-| 1 | Pist ve hava | 3 saniye |
+| 1 | Hava, pist sıcaklığı ve anlık seans bilgileri | 3 saniye |
 | 11, 12 | Tur geçmişi ve lastik setleri | 5 saniye |
 
-Bunlar uygulamanın seçtiği eşiklerdir. Araç verisi kesilirse hız yerine `—` görünür. Kaydı duraklattığında oynatma saati de durur. Bu yüzden duraklatılmış ölçümler aynı kalır.
+Bunlar uygulamanın seçtiği eşiklerdir. Araç verisi kesilirse hız yerine `—` görünür. Kaydı duraklattığında oynatma saati de durur. Bu yüzden duraklatılmış ölçümler aynı kalır. Pist kimliği, uzunluğu ve sektör sınırları aynı seansın tamamlanmış turlarını inceleyebilmek için korunur.
 
 ## Doğru sürücünün setlerini seç
 

@@ -3,7 +3,7 @@
 from collections import deque
 import math
 
-from analyze import Run
+from analyze import Run, history_times, sector_time
 from protocol import CAR_COUNT, decode
 from session_state import SessionState
 from terminal_view import ACTUAL, TRACKS, compound
@@ -13,16 +13,13 @@ def finite(value, digits=1):
     return round(value, digits) if math.isfinite(value) else None
 
 
-def sector_times(row):
-    return [getattr(row, f"m_sector{s}TimeMinutesPart") * 60000 +
-            getattr(row, f"m_sector{s}TimeMSPart") or None for s in (1, 2, 3)]
-
-
 class Dashboard:
     def __init__(self):
         self.state = SessionState()
         self.run = Run()
         self.trace = deque(maxlen=420)
+        self.crossings = deque(maxlen=64)
+        self.last_sector = None
         self.last_point = -1
         self.last_reset = None
         self.reset_label = ""
@@ -38,12 +35,25 @@ class Dashboard:
                 self.run = Run()
             if state.epoch != epoch:
                 self.trace.clear()
+                self.crossings.clear()
+                self.last_sector = None
                 self.last_point = -1
                 self.last_reset = now if state.action in ("restart", "partial") else None
                 self.reset_label = state.event
             if not accepted:
                 return
             self.run.consume(packet, state.action)
+            if packet.m_header.m_packetId == 2 and state.player < CAR_COUNT:
+                # Zaman ekseninde yalnız gözlenen geçişleri işaretle. İlk pakette
+                # veya uzun bir kesintiden sonraki ilk ölçümde çizgi uydurma.
+                row = packet.m_lapData[state.player]
+                current = row.m_currentLapNum, row.m_sector + 1
+                if self.last_sector:
+                    before, previous_at = self.last_sector
+                    expected = (before[0], before[1]+1) if before[1] < 3 else (before[0]+1, 1)
+                    if before[0] and current == expected and now - previous_at < 1:
+                        self.crossings.append([round(now, 3), current[1]])
+                self.last_sector = (current, now) if current[1] <= 3 else None
             if packet.m_header.m_packetId == 6 and state.sample and now - self.last_point >= 0.045:
                 if now - self.last_point > 1:
                     self.trace.clear()
@@ -65,9 +75,12 @@ class Dashboard:
         idx = state.player
         if idx is None or idx >= CAR_COUNT:
             return result
+        # Seans sabitleri, veri akışı dursa da tamamlanmış turlar için gereklidir.
+        if self.run.length:
+            result.update(track=TRACKS.get(self.run.track), length=self.run.length,
+                          boundaries=self.run.boundaries)
         if info := state.get(1, now):
-            result.update(track=TRACKS.get(info.m_trackId), air=info.m_airTemperature,
-                          trackTemp=info.m_trackTemperature, length=info.m_trackLength,
+            result.update(air=info.m_airTemperature, trackTemp=info.m_trackTemperature,
                           session=info.m_sessionType, total=info.m_totalLaps, weather=info.m_weather)
         if timing := state.get(2, now):
             row = timing.m_lapData[idx]
@@ -76,14 +89,13 @@ class Dashboard:
                           sector=row.m_sector + 1, position=row.m_carPosition,
                           invalid=bool(row.m_currentLapInvalid), rewound=state.partial_lap == n,
                           distance=finite(row.m_lapDistance, 0), pit=bool(row.m_pitStatus),
-                          sectors=[row.m_sector1TimeMinutesPart * 60000 + row.m_sector1TimeMSPart or None,
-                                   row.m_sector2TimeMinutesPart * 60000 + row.m_sector2TimeMSPart or None, None])
+                          sectors=[sector_time(row, 1), sector_time(row, 2), None])
         if history := state.get(11, now):
             number = history.m_bestLapTimeLapNum
             if 1 <= number <= min(history.m_numLaps, 100):
                 row = history.m_lapHistoryData[number - 1]
                 if row.m_lapValidBitFlags & 1 and row.m_lapTimeInMS:
-                    result.update(best=row.m_lapTimeInMS, bestSectors=sector_times(row))
+                    result.update(best=row.m_lapTimeInMS, bestSectors=history_times(row))
         if status := state.get(7, now):
             car = status.m_carStatusData[idx]
             result.update(fuel=finite(car.m_fuelInTank, 2), ers=finite(car.m_ersStoreEnergy / 1e6, 2),
@@ -97,6 +109,7 @@ class Dashboard:
                                                fitted=bool(t.m_fitted or i == sets.m_fittedIdx), ready=bool(t.m_available)))
         if tele := state.get(6, now):
             car = tele.m_carTelemetryData[idx]
+            result["crossings"] = [c for c in self.crossings if self.trace and c[0] >= self.trace[0][0]]
             result.update(speed=car.m_speed, gear=car.m_gear, rpm=car.m_engineRPM, drs=bool(car.m_drs),
                           throttle=round(car.m_throttle * 100), brake=round(car.m_brake * 100),
                           steer=round(car.m_steer * 100), trace=list(self.trace))
@@ -119,6 +132,8 @@ class Dashboard:
             issue = lap.issue(self.run.length) if detail else None
             row = dict(n=n, ms=lap.time_ms, tyre=lap.tyre, issue=issue,
                        valid=not issue if detail else bool(lap.time_ms and not (lap.invalid or lap.pit or lap.rewound)))
+            if lap.time_ms and row["valid"]:
+                row.update(splits=lap.splits(), derivedS3=lap.derived_s3)
             if detail and not issue:
                 stride = max(1, math.ceil(len(lap.points) / 800))
                 points = lap.points[::stride]

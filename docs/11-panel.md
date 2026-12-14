@@ -36,4 +36,4 @@ Derleme TypeScript denetiminden sonra `web/dist` klasörünü yeniler. FastAPI b
 
 **Deney.** `LivePlot` içindeki 5, 10 ve 20 saniye seçeneklerine 15 saniyeyi ekle. Yeniden derle. Yeni aralığı seçince canlı grafiğin yatay ekseni değişmeli, tur analizinin mesafe ekseni aynı kalmalı.
 
-[Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md)
+[Sonraki ders · Pistler ve sektörler](12-sektorler.md) · [Ders dizini](../README.md)

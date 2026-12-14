@@ -32,10 +32,12 @@ Demo veya kayıt ilk tarayıcı bağlandığında başlar. Duraklatma oynatma sa
 
 ```powershell
 $turlar = Invoke-RestMethod http://127.0.0.1:8765/api/laps
-$turlar | Select-Object n,ms,tyre,issue,valid
+$turlar | Select-Object n,ms,tyre,issue,valid,splits,derivedS3
 ```
 
 İki satırda `ms` değerleri 80000 ve 81600, `valid` değerleri doğru olmalı. Canlı WebSocket iletisinde tur özetleri bulunur. Ayrıntılı sorgu uygun turların noktalarını da verir. Uzun turlar tarayıcı için yaklaşık 800 noktaya seyreltilir. [HTML raporu](TERMINAL.md#rapor) tüm eşleşmiş noktaları kullanır.
+
+Uygun bir turda `splits` üç sektör süresini milisaniye olarak içerir. `derivedS3` üçüncü süre hesaplandığında doğrudur. WebSocket mesajında `boundaries` pistteki iki sınırı metreyle, `crossings` yakın zamandaki geçişleri oynatma veya canlı yayın saatiyle taşır.
 
 **Deney.** [Sunucu testinde](../tests/test_server.py) bir kaydın nasıl başlatıldığını, UDP mesajlarının nasıl gönderildiğini ve aynı kaydın nasıl yeniden açıldığını incele. Test kendi geçici portlarını seçer.
 

@@ -1,6 +1,6 @@
 # Pitwall Live kullanım kılavuzu
 
-[Başlat](#panel) · [Demo](#demo) · [F1 25](#oyun) · [Kayıt](#kayit) · [Tur karşılaştırma](#analiz) · [Sorun giderme](#sorunlar)
+[Başlat](#panel) · [Demo](#demo) · [F1 25](#oyun) · [Kayıt](#kayit) · [Tur karşılaştırma](#analiz) · [Sektörler](#sektorler) · [Sorun giderme](#sorunlar)
 
 <a id="panel"></a>
 ## Paneli aç
@@ -69,6 +69,19 @@ Menüden **1** seç. Piste çıkınca **Veri bekleniyor** yazısı **Canlı** ol
 
 Bir tur seçilemiyorsa tablonun **Analiz** sütununu kontrol et. [Tur seçme ölçütleri](docs/07-analiz.md) · [Restart nasıl algılanır?](docs/09-restart.md)
 
+<a id="sektorler"></a>
+## Bir sektöre odaklan
+
+Sağ üstteki **Sektörler** düğmesi başlangıçta açıktır. Seçimin aynı tarayıcı ve panel adresinde hatırlanır. **Canlı panel** grafiğinde kesikli çizgiler geçiş anlarını, tur ilerleme çubuğundaki ayraçlar ise pistteki sektör sınırlarını gösterir.
+
+1. **Tur analizi** içinde iki tur seç. **Tüm tur**, **S1**, **S2** ve **S3** kartlarında A ile B sürelerini ve B − A farkını görürsün. Tek tam tur varsa kartlar o turun sürelerini gösterir.
+2. **S2** kartına bas. Hız, gaz, fren ve zaman farkı grafikleri aynı sektöre yakınlaşır. **Zaman farkı** seçili bölümün girişinden itibaren değişimi gösterir. **Tüm tur** ile tam mesafeye dön.
+3. Demoda S2 süreleri A için `26.000`, B için `27.600` saniyedir. **S3** seçildiğinde fark `0.000 s` olur. İkinci tur tüm kaybı S2’de yaşar.
+
+**Klavyeyle** `Tab` ile düğmeye veya karta gel, `Enter` ya da boşlukla seç. Analiz grafiğine odaklandığında sağ ve sol oklar 10 m, `Shift` ile 100 m ilerler. `Home` ve `End` bölümün uçlarına gider. `Esc` imleç bilgisini kapatır.
+
+Sektör kartındaki süreler oyun zamanlamasından gelir. `S3*` işareti, geçmiş paketi henüz yokken son sektörün tur süresinden ilk iki sektör çıkarılarak hesaplandığını belirtir. Grafikteki ara değerler örneklerden hesaplanır. [Pist listesi ve hesaplama yöntemi](docs/12-sektorler.md)
+
 <a id="sorunlar"></a>
 ## Sorun giderme
 
@@ -79,6 +92,8 @@ Bir tur seçilemiyorsa tablonun **Analiz** sütununu kontrol et. [Tur seçme öl
 | Veri bekleniyor veya değerler `—` oldu | Pistte aktif sürüşe geç. [UDP ayarlarını](#oyun) kontrol et. Güncel paket gelince değerler geri döner. |
 | Lastik setleri boş | Oyuncuya ait set paketi gelmemiş olabilir. Bazı oyun modları bu bilgiyi göndermez. |
 | Zaman farkı seçilemiyor | İki tam ve geçerli turun süresi kesinleşmeli. Pit çıkışı ve yarım turlar karşılaştırmaya girmez. |
+| Sektör kartına basılmıyor | Önce **Sektörler** düğmesini kontrol et. Oyun geçerli sektör mesafeleri göndermediyse yalnızca tüm tur görüntülenir. |
+| Bir sektörün süresi `—` | O bölümün geçerli süresi henüz yoktur. Çizgiyi geçip tur geçmişinin gelmesini bekle. |
 | İlk kurulum tamamlanmadı | Python ve internet bağlantısını kontrol et. [Kurulum adımlarını incele](docs/TERMINAL.md#kurulum). |
 
 [HTML raporu ve JSONL dışa aktarma](docs/TERMINAL.md#rapor) · [Dersler](README.md)

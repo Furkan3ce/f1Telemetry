@@ -66,6 +66,11 @@ class DocumentationTest(unittest.TestCase):
         for ms in LAPS:
             self.assertIn(lap_time(ms), guide)
         self.assertIn(f"{(LAPS[1] - LAPS[0]) / 1000:+.3f} s", guide)
+        for label in ("Sektörler", "Tüm tur", "S1", "S2", "S3"):
+            self.assertIn(f"**{label}**", guide)
+        from terminal_view import TRACKS
+        rows = re.findall(r"\| (\d+) \| ([^|\n]+) (?=\|)", read(DOCS / "12-sektorler.md"))
+        self.assertEqual({int(key): name for key, name in rows}, TRACKS)
 
     def test_documented_options(self):
         # Belgelerdeki komutları çalıştırma. Yalnızca proje araçlarının yardım metnini oku.

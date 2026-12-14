@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ChartNoAxesCombined, CircleDot, Flag, Gauge, Thermometer, Timer, Radio,
+import { Activity, ChartNoAxesCombined, CircleDot, Flag, Gauge, Thermometer, Timer, Radio, Check,
   Fuel, Zap, RotateCcw, Pause, Play, Disc3, Circle, Square, Sun, Cloud, CloudRain, ChevronRight } from 'lucide-react'
 import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-ext-500.css'
@@ -62,13 +62,16 @@ function Controls({d}:{d:Data}) {
   </div>
 }
 
-function Context({d}:{d:Data}) {
+function Context({d,show,toggle}:{d:Data;show:boolean;toggle?:()=>void}) {
   const Weather=d.weather===0?Sun:(d.weather??0)>=3?CloudRain:Cloud
   return <div className="context">
     <h1><Flag/>{d.track||(d.demo?'Demo pisti':d.length?'Pist':'F1 25')}{d.length?<small>{(d.length/1000).toFixed(2)} km</small>:null}</h1>
     <div className="tags">{!!d.position && <b>P{d.position}</b>}<span>Tur <strong>{d.lap||'—'}{d.total?' / '+d.total:''}</strong></span>
     {d.pit&&<b>PIT</b>}{d.finished&&<b>Finiş</b>}</div>
-    <div className="temps"><span><Weather/> Hava <strong>{d.air??'—'}°C</strong></span><span><Thermometer/> Pist <strong>{d.trackTemp??'—'}°C</strong></span></div>
+    <div className="temps"><span><Weather/> Hava <strong>{d.air??'—'}°C</strong></span><span><Thermometer/> Pist <strong>{d.trackTemp??'—'}°C</strong></span>
+      {toggle&&<button className="layers" aria-pressed={show} onClick={toggle}
+        title="Grafiklerde sektörleri göster veya gizle"><span aria-hidden="true">{show&&<Check/>}</span>Sektörler</button>}
+    </div>
   </div>
 }
 
@@ -96,20 +99,24 @@ function Driving({d}:{d:Data}) {
   </article>
 }
 
-function Timing({d}:{d:Data}) {
-  const done=d.finished&&d.laps?.find(l=>l.n===d.lap)?.ms
+function Timing({d,show}:{d:Data;show:boolean}) {
+  const final=d.finished?d.laps?.find(l=>l.n===d.lap):undefined
+  const done=final?.ms
   const label=d.rewound?'Geri sarıldı':d.invalid?'Geçersiz':done?'Tamamlandı':d.sector?'Sektör '+d.sector:''
   const progress=done?100:(d.distance||0)/(d.length||Infinity)*100
   return <article className="times">
     <div className="top"><h2><Timer/>Tur zamanları</h2><span className={d.invalid||d.rewound?'bad':'caption'}>{label}</span></div>
     <div className="timer">{clock(done||d.lapMs)}</div>
-    <div className="meter"><i style={{width:clamp(progress)}}/></div>
+    <div className="meter lapProgress"><i style={{width:clamp(progress)}}/>
+      {show&&d.length&&d.boundaries?.map(m=><span key={m} style={{left:clamp(100*m/d.length!)}}/>)}
+    </div>
     <div className="pair"><span>Son tur <b>{clock(done||d.last||undefined)}</b></span><span>En iyi <b>{clock(d.best)}</b></span></div>
     <div className="sectors">{[0,1,2].map(i=>{
-      const ms=d.sectors?.[i]??(done&&i===2&&d.sectors?.[0]&&d.sectors?.[1]?done-d.sectors[0]-d.sectors[1]:undefined)
+      const ms=final?.splits?final.splits[i]:d.sectors?.[i]
       const best=d.bestSectors?.[i]
       return <div key={i} className={!done&&i===Number(d.sector)-1?'current':''}>
-        <span>S{i+1}</span><b className={ms&&best&&ms<=best?'purple':''}>{clock(ms||undefined,true)}</b></div>
+        <span title={i===2&&final?.derivedS3?'Tur süresinden S1 ve S2 çıkarılarak hesaplandı':undefined}>S{i+1}{i===2&&final?.derivedS3?'*':''}</span>
+        <b className={ms&&best&&ms<=best?'purple':''}>{clock(ms||undefined,true)}</b></div>
     })}</div>
   </article>
 }
@@ -154,6 +161,13 @@ function Inventory({d}:{d:Data}) {
 
 function App() {
   const [tab,setTab]=useState(0)
+  const [show,setShow]=useState(()=>{
+    try {return localStorage.getItem('pitwall.sectors')!=='off'} catch {return true}
+  })
+  function toggle() {
+    setShow(!show)
+    try {localStorage.setItem('pitwall.sectors',show?'off':'on')} catch { /* Bu sekmede geçerli. */ }
+  }
   const d=useFeed()||empty
   const note = d.error||(!d.epoch?'Yerel sunucuya bağlanılıyor…':d.reset?d.event:d.rewound?
     'Tur ortasına geri sarıldı. Bu tur karşılaştırmaya alınmayacak.':d.mode==='game'&&d.speed==null?
@@ -165,10 +179,10 @@ function App() {
       <Controls d={d}/>
     </div></header>
     <main>
-      <Context d={d}/>
+      <Context d={d} show={show} toggle={tab===2?undefined:toggle}/>
       {note&&<div className="note" role="status">{note}</div>}
-      {tab===0?<div className="dashboard"><Driving d={d}/><Timing d={d}/><LivePlot d={d}/><Tyres d={d} open={()=>setTab(2)}/></div>:
-        tab===1?<Analysis key={d.epoch} d={d}/>:<Inventory d={d}/>}
+      {tab===0?<div className="dashboard"><Driving d={d}/><Timing d={d} show={show}/><LivePlot d={d} show={show}/><Tyres d={d} open={()=>setTab(2)}/></div>:
+        tab===1?<Analysis key={d.epoch} d={d} show={show}/>:<Inventory d={d}/>}
       <footer><span><Radio/>{d.mode==='game'?'UDP · '+d.port:d.mode==='demo'?'Simülasyon · 2 tur':'PWL · '+(d.demo?'Demo':'Kayıt')}</span>
         <span>{d.filename&&(d.recording?'● ':'')+d.filename}</span>
         <span>{d.count.toLocaleString('tr')} paket · {d.rejected} reddedildi</span></footer>

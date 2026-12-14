@@ -135,6 +135,39 @@ th {background:#1d2229;font-size:12px;color:#b4bfcc}
 .pickers label+label {color:var(--purple)}
 .pickers select {margin-left:8px;color:white;font:500 13px var(--mono)}
 .pickers strong {font:500 18px var(--mono);margin-left:auto}
+.pickers .caption {margin-left:auto}
+.layers {gap:8px;min-height:34px;padding:0 12px;border:1px solid #3c4651;border-radius:7px;color:var(--ink);font-size:13px}
+.layers[aria-pressed=true] {color:var(--lime);background:#c0fb560a;border-color:#c0fb564d}
+.layers>span {display:grid;place-items:center;border:1px solid currentColor;width:15px;height:15px;border-radius:4px}
+.layers[aria-pressed=true]>span {background:var(--lime);color:#14181d}
+.temps .layers>span svg.lucide {display:block;width:13px;height:13px;margin:0;color:#14181d;stroke-width:3}
+.lapProgress {position:relative}
+.lapProgress span {position:absolute;top:0;width:3px;height:100%;background:#07090c}
+.splitCards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.splitCards button {display:flex;flex-direction:column;align-items:stretch;gap:8px;background:#1a1f26;padding:13px 16px;
+  border:1px solid #343c46;border-radius:10px;text-align:left;color:var(--ink)}
+.splitCards button[aria-pressed=true] {background:#20281c;border-color:#ade756}
+.splitCards button:hover:not(:disabled) {border-color:var(--lime)}
+.splitCards button:disabled {opacity:1;cursor:default}
+.splitCards button[aria-pressed=true] b {color:var(--lime)}
+.range,.pairTimes {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.range small {font-size:12px;color:#b1bbc6}
+.pairTimes {font:500 13px var(--mono);letter-spacing:-.03em;color:var(--lime)}
+.pairTimes span+span {color:var(--purple)}
+.splitCards strong {font:500 clamp(20px,1.8vw,26px)/1.2 var(--mono);letter-spacing:-.04em}
+.plot:focus-visible {outline:2px solid var(--lime);outline-offset:5px}
+.plot.marked {margin-top:33px}
+.boundary {position:absolute;top:-4px;bottom:0;pointer-events:none;border-left:1.5px dashed #b5c5d998}
+.boundary span {position:absolute;top:-17px;left:-1px;font:500 12px/1 var(--mono);letter-spacing:.03em;color:#d4deed}
+.nearEnd span {left:auto;right:2px}
+.cursor {z-index:1}
+.wide .plot.marked {height:clamp(185px,26vh,345px)}
+@media(max-width:1110px){
+  .splitCards {gap:8px}.splitCards button {padding:12px}.pairTimes {font-size:12px}
+}
+@media(max-width:960px){
+  .splitCards {grid-template-columns:1fr 1fr}.pickers .caption {margin-left:0}
+}
 footer {justify-content:space-between;padding:18px 2px 22px;gap:12px;color:#86919e;font-size:12px}
 footer span {gap:8px;overflow-wrap:anywhere}
 footer svg.lucide {height:15px}
@@ -168,6 +201,10 @@ footer svg.lucide {height:15px}
   nav button svg.lucide {width:15px}.context {flex-wrap:wrap;gap:8px;padding:13px 0}
   h1 {font-size:16px;gap:7px}.tags {margin-left:auto;padding-left:9px;gap:6px}
   .temps {flex-basis:100%}.temps,.tags,h1 small {font-size:11px}
+  .layers {margin-left:auto;font-size:12px;padding:0 8px;gap:5px}.temps {gap:8px}
+  .splitCards button {padding:10px;gap:6px}.range small {font-size:10px}
+  .pairTimes {font-size:11px}.splitCards strong {font-size:19px}
+  .wide .plot {font-size:9px}.wide .vertical:nth-child(odd) span {display:none}
   .speed em {font-size:clamp(53px,14vw,75px)}.speed {flex-direction:column;gap:4px;font-size:11px}
   .resources span {flex-direction:column;align-items:flex-start}.resources span,.resources b {font-size:12px}.resources svg {display:none}
   .engine b {display:block}.leds {gap:2px}.leds i {height:11px}
