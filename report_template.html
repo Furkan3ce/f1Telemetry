@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitwall · $title · Tur analizi</title>
+<style>
+:root{color-scheme:dark;--base:#0d141e;--panel:#131e2c;--fg:#f1f5fa;--muted:#a9bbd0;--grid:#304055;--ref:#59e4cb;--alt:#ffb765}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:32px 26px 56px;max-width:1192px;background:var(--base);color:var(--fg);font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,.numbers,.legend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+header{padding-bottom:18px;border-bottom:1px solid var(--grid)}
+.brand{font-size:21px;font-weight:800;letter-spacing:3px}
+.brand b{color:var(--ref)}
+small,footer,th,header span,.numbers{color:var(--muted)}
+header span{font:13px Consolas,monospace;overflow-wrap:anywhere}
+h1{font-size:clamp(28px,4vw,48px);line-height:1.15;letter-spacing:-1.6px;margin:26px 0 14px}
+.numbers,.legend{justify-content:flex-start;column-gap:28px}
+.legend{margin-top:20px;font-weight:600}
+.legend span:before{content:"";display:inline-block;width:28px;margin-right:10px;vertical-align:middle;border-top:3px solid var(--ref)}
+.legend .key1:before{border-top:3px dashed var(--alt)}
+p{margin:14px 0 22px}
+section,.table{background:var(--panel);border:1px solid var(--grid);border-radius:12px;padding:17px 22px;margin-top:14px;overflow:auto;break-inside:avoid}
+h2{font-size:19px;margin:0 0 10px}
+h2 small{font-weight:400;margin-left:6px}
+svg{display:block;width:100%;min-width:630px}
+text{fill:var(--muted);font:15px Consolas,monospace}
+.grid{stroke:var(--grid)}
+.zero{stroke:var(--muted);stroke-dasharray:3 5}
+polyline{stroke:var(--ref);stroke-width:2.6;fill:none;stroke-linejoin:round}
+.line1{stroke:var(--alt);stroke-dasharray:8 5}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{text-align:left;padding:10px 24px 10px 0;border-top:1px solid var(--grid)}
+th{font-size:14px;font-weight:500}
+footer{font-size:14px;margin:22px 0}
+@media(max-width:720px){body{padding:18px 12px}section,.table{padding:12px}h2{font-size:17px}}
+@media print{:root{--base:white;--panel:white;--fg:#101820;--muted:#344658;--grid:#bac6ce;--ref:#007d78;--alt:#a84b00;color-scheme:light}body{padding:0}svg{min-width:0}section,.table{padding:8px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><b>//</b> PITWALL</div><span>$source</span></header>
+<main>
+<h1>$title · Tur analizi</h1>
+<div class="numbers"><span>Pist uzunluğu $length m</span><span>$count tur karşılaştırılabilir</span><span>$rejected paket reddedildi</span></div>
+<div class="legend">$legend</div>
+<p>$note</p>
+$charts
+<div class="table">
+<h2>Tur dökümü</h2>
+<table>
+<thead><tr><th>Tur</th><th>Süre</th><th>Lastik</th><th>En yüksek hız (km/sa)</th><th>Eşleşen örnek</th><th>Durum</th></tr></thead>
+<tbody>$rows</tbody>
+</table>
+</div>
+</main>
+<footer>Yatay eksen tur başlangıcından itibaren metreyi gösterir. Zaman farkı, iki turun ortak mesafe aralığında hesaplanır. Finiş farkı oyunun tur sürelerine dayanır.</footer>
+</body>
+</html>
