@@ -76,6 +76,8 @@ def format_dashboard(state, now, mode, source):
     if timing := state.get(2, now):
         lap = timing.m_lapData[index]
         valid = "  GEÇERSİZ" if lap.m_currentLapInvalid else ""
+        if state.partial_lap == lap.m_currentLapNum:
+            valid = "  GERİ SARMA"
         rows.append(f"P{lap.m_carPosition}  |  Tur {lap.m_currentLapNum}  S{lap.m_sector + 1}"
                     f"  |  {lap_time(lap.m_currentLapTimeInMS)}  |  Son {lap_time(lap.m_lastLapTimeInMS)}{valid}")
     if history := state.get(11, now):

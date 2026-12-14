@@ -1,6 +1,58 @@
 # Pitwall · Kullanım kılavuzu
 
-Windows’ta ZIP’i bir klasöre çıkar. Dosya Gezgini’nde `listen_udp.py` dosyasının bulunduğu klasörü aç. Adres çubuğuna `powershell` yazıp Enter’a bas. Python 3.10 veya üzeri ve standart kütüphane yeterli.
+Windows’ta ZIP’i bir klasöre çıkar. Proje kökünde `Panel.cmd` ve `listen_udp.py` dosyalarını göreceksin. Python 3.10 veya üzeri gerekir. Paket Windows ve Python 3.12 ile denendi.
+
+<a id="panel"></a>
+## Canlı paneli başlat
+
+**Panel.cmd dosyasına çift tıkla.** Gerekirse ilk açılışta Python paketlerini internetten projedeki `.venv` klasörüne kurar. Hazır arayüz için Node.js gerekmez. Pencereyi açık bırak. Tarayıcı açılmazsa [127.0.0.1:8765](http://127.0.0.1:8765/) adresine gir.
+
+| Tuş | Ne yapar? | PowerShell karşılığı |
+|---|---|---|
+| 1 | Oyun verisini bekler | `.\Panel.cmd --game` |
+| 2 | İki temiz turu yaklaşık 16 saniyede oynatır | `.\Panel.cmd --demo` |
+| 3 | Hatalı denemeyi ve ikinci turun tekrarını yaklaşık 20 saniyede oynatır | `.\Panel.cmd --restart` |
+| 4 | Tüm otomatik testleri çalıştırır | `.\Panel.cmd --check` |
+
+**Mod değiştirmek için** önceki komut penceresinde `Ctrl+C` kullan. Gerekirse Windows’un kapatma sorusunu onayla ve menüyü yeniden aç. Tarayıcı sekmesini kapatsan da sunucu dinlemeye devam eder. Aynı UDP portunda hem `listen_udp.py` hem canlı panel çalıştırma.
+
+### İlk deneme için 3 tuşunu seç
+
+1. İlk tur süresi **1:20.000**. İkinci turda yaklaşık 10. saniyede üstteki zaman kutusu **Geçersiz** yazar.
+2. Yaklaşık 12. saniyede **Tur yeniden başladı** görünür. İkinci turun sayacı ve canlı grafik sıfırlanır. İlk turun süresi korunur.
+3. Oynatma bitince **Tur analizi** sekmesini aç. Tam olarak iki hazır tur ve **1:21.600 − 1:20.000 = +1,600 saniye** görmelisin. **Zaman farkı** grafiğinde kayıp yaklaşık 1.640–2.190 m arasında oluşur.
+4. Üstteki hız seçimiyle 0,5×, 1×, 2× veya 4× seç. Duraklatma anlık veriyi dondurur. **Başa al** düğmesi tüm demoyu ilk turdan başlatır. Oyun içi restart, oyunun kendi menüsünden yapılır.
+
+### Gerçek sürüş ve ikinci test
+
+1. [Oyun ayarlarını](#oyun) kontrol et. Önceki bağlantın çalışıyorsa ayarları koru. Menüden **1** seç, panelin sağ üstündeki **Kaydet** düğmesine bas. Piste çıkmadan başlatırsan ilk turu tam yakalayabilirsin.
+2. Bir temiz tur at. Sonraki turda hata yapıp çizgiye dön. Aynı seans içinde başa dönen turu bitir, sonra bir sonraki turda birkaç saniye ilerle. **Tur analizi** sekmesinde yeni denemeyi kontrol et. Tur ortasına geri sarılan tur **Geri sarma** gerekçesiyle karşılaştırmaya girmez. Tüm seansı yeniden başlatırsan panel yeni seansa geçer.
+3. **Durdur** ile kaydı kapat. Dosya adı panelin altında görünür. Her kayıt `recordings` altında tarih ve saat içeren ayrı bir `.pwl` dosyası oluşturur. **İkinci test için hiçbir HTML veya PWL dosyasını silmen gerekmez.**
+4. Kaydı yeniden izlemek için sunucuyu kapatıp dosyayı `Panel.cmd` üzerine sürükle. Komut örneği `.\Panel.cmd .\ornekler\restart.pwl`. Kalıcı bir HTML raporu istersen 4. bölümdeki `analyze.py` komutuna kendi kayıt yolunu ver.
+
+### Ekranı oku
+
+- **Canlı panel** hız, vites, motor devri, DRS, gaz, fren, yakıt, ERS ve direksiyon yüzdesini gösterir. Hızın ölçeği grafiğin solunda, iki pedalın yüzdesi sağındadır. Son 5, 10 veya 20 saniyeyi seç. Değerleri görmek için imleci çizginin üzerine getir.
+- **Tur zamanları** mevcut turu, son turu, seansın en iyi geçerli süresini ve sektörleri gösterir. Mor sektör, en iyi turun aynı sektörüne eşit veya daha hızlıdır. Çizgi yeni geçildiyse bazı alanlar sonraki pakette belirir.
+- **Lastik durumu** şemasında aracın burnu yukarı bakar. İç ve yüzey sıcaklığı arasında geçiş yap. Her köşedeki yüzde aşınmayı, psi basıncı gösterir. **Setler** ile envantere geç.
+- **Tur analizi** sekmesinde A referans, B karşılaştırılan turdur. B − A pozitifse B daha yavaştır. Grafikler aynı pist mesafesini kullanır. Eksik turlarda tablodaki açıklamaya bak.
+- Bağlantı kesilirse süresi dolan ölçümler `—` olur. **Canlı** etiketi araç telemetrisi geldiğinde görünür. Yalnız aynı bilgisayarda çalışır.
+
+### Panel açılmazsa
+
+Proje klasörünün adres çubuğuna `powershell` yazıp Enter’a bas. Kurulum eksikse aşağıdaki komutları sırayla uygula. Bu örnekte ikinci bir HTTP portu kullanılır.
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\hud.py --demo --http 8766 --open
+```
+
+`py` bulunamazsa ilk satırda `py -3` yerine pip ve venv içeren bir Windows Python kurulumunun `python` komutunu kullan. `web/dist/index.html` dosyasını doğrudan açarsan panel veri alamaz. Sunucuyu çalıştır ve tarayıcıdaki yerel adresi kullan.
+
+## Terminal ve çevrimdışı raporlar
+
+Terminal komutları standart Python kütüphanesiyle çalışır. Panel bağımlılıklarını kurmadan `check.py` çalıştırırsan sunucu testi atlanır. Tam test için menüden **4** seç.
 
 ```powershell
 python --version
@@ -28,6 +80,7 @@ Tek terminalde yaklaşık 16 saniyelik bir sürüş başlar. İlk turda 1:20.000
 
 Hazır [örnek raporu](ornekler/Ornek-Rapor.html) tarayıcıda açabilirsin. Örnek hız, mesafe, sıcaklık ve aşınma değerleri eğitim amacıyla üretilmiştir.
 
+<a id="oyun"></a>
 ## 2. F1 25'e bağla
 
 Dinleyiciyi **oyunun çalıştığı Windows laptopta** başlat. Oyun içinde **Game Options → Settings → Telemetry Settings** bölümünden aşağıdaki ayarları seç ve bir pist seansına gir.

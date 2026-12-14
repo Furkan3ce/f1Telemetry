@@ -5,5 +5,7 @@ __pycache__/
 /dist/
 *.pwl
 !ornekler/demo.pwl
+!ornekler/restart.pwl
 *.jsonl
 /recordings/
+/web/node_modules/

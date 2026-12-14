@@ -3,6 +3,7 @@
 from collections import Counter
 
 from protocol import CAR_COUNT, PACKETS, event_details, player_sample
+from timeline import Timeline
 
 # Saniye. Değişik sıklıklarda yayınlanan kanalları bağımsız olarak eskit.
 FRESHNESS = {0: 1, 1: 3, 2: 1, 6: 1, 7: 1, 10: 2, 11: 5, 12: 5, 13: 1}
@@ -20,6 +21,10 @@ class SessionState:
         self.previous_uid = None
         self.sample = None
         self.event = ""
+        self.timeline = Timeline()
+        self.action = "normal"
+        self.epoch = 0
+        self.partial_lap = None
 
     def reject(self, error, now):
         self.rejected += 1
@@ -32,7 +37,7 @@ class SessionState:
         index = header.m_playerCarIndex
         changed = header.m_sessionUID != self.uid
         if changed and header.m_sessionUID == self.previous_uid:
-            return
+            return False
         if changed or index != self.player:
             if changed:
                 self.previous_uid = self.uid
@@ -40,12 +45,30 @@ class SessionState:
             self.sample = None
             self.uid, self.player = header.m_sessionUID, index
             self.event = ""
+            self.timeline = Timeline()
+            self.epoch += 1
+            self.partial_lap = None
+
+        self.action = action = self.timeline.observe(packet)
+        if action == "skip":
+            return False
+        if action != "normal":
+            self.epoch += 1
+            self.latest = {k: item for k, item in self.latest.items()
+                           if (k in (1, 4, 5) and action != "session") or
+                           (action in ("restart", "partial") and k != 3
+                            and item[1].m_header.m_overallFrameIdentifier == header.m_overallFrameIdentifier
+                            and item[1].m_header.m_sessionTime == header.m_sessionTime)}
+            if 6 not in self.latest:
+                self.sample = None
+            self.partial_lap = None
+            if action in ("restart", "partial"):
+                self.event = "Tur yeniden başladı" if action == "restart" else "Geri sarma"
+                if action == "partial":
+                    self.partial_lap = packet.m_lapData[index].m_currentLapNum
 
         if kind == 3:
             code, label, _ = event_details(packet)
-            if code in ("FLBK", "SSTA"):
-                self.latest.clear()
-                self.sample = None
             if code != "BUTN":
                 self.event = f"{code} · {label}"
 
@@ -54,14 +77,15 @@ class SessionState:
         self.counts[kind] += 1
         # Geçmiş ve setler sırayla başka araçlar için de gelir.
         if kind in (11, 12) and packet.m_carIdx != index:
-            return
+            return False
         if kind in self.latest:
             previous = self.latest[kind][1].m_header.m_overallFrameIdentifier
             if header.m_overallFrameIdentifier < previous and kind != 3:
-                return
+                return False
         if kind == 6:
             self.sample = sample
         self.latest[kind] = (now, packet)
+        return True
 
     def get(self, kind, now):
         if kind not in self.latest:

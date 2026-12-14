@@ -1,0 +1,112 @@
+"""İsteğe bağlı panel testi. Geçici UDP/HTTP portları ve geçici kayıt kullanır."""
+
+from argparse import Namespace
+from contextlib import contextmanager
+from importlib.util import find_spec
+import json
+from pathlib import Path
+import socket
+import tempfile
+from threading import Thread
+import time
+import unittest
+from unittest.mock import patch
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+from analyze import read_runs
+from protocol import HOST
+from restart_demo import restart_groups
+
+
+def port(kind):
+    with socket.socket(socket.AF_INET, kind) as s:
+        s.bind((HOST, 0))
+        return s.getsockname()[1]
+
+
+def wait_for(ws, condition):
+    deadline = time.monotonic() + 6
+    while time.monotonic() < deadline:
+        d = json.loads(ws.recv(timeout=3))
+        if condition(d):
+            return d
+    raise AssertionError(str(d)[:350])
+
+
+@unittest.skipUnless(all(find_spec(p) for p in ("fastapi", "uvicorn", "websockets")),
+                     "Panel bağımlılıkları için requirements.txt kur")
+class ServerTest(unittest.TestCase):
+    @contextmanager
+    def serve(self, tmp, replay=None):
+        import hud
+        import uvicorn
+        from websockets.sync.client import connect
+
+        args = Namespace(demo=False, replay=replay, port=port(socket.SOCK_DGRAM),
+                         http=port(socket.SOCK_STREAM), open=False)
+        self.address = (HOST, args.port)
+        self.base = f"http://{HOST}:{args.http}"
+        config = uvicorn.Config(hud.create_app(args), host=HOST, port=args.http, log_level="error")
+        server = uvicorn.Server(config)
+        with patch.object(hud, "ROOT", Path(tmp)):
+            thread = Thread(target=server.run, daemon=True)
+            thread.start()
+            try:
+                for _ in range(100):
+                    if server.started:
+                        break
+                    time.sleep(.04)
+                self.assertTrue(server.started)
+                with urlopen(self.base, timeout=3) as response:
+                    self.assertIn(b"Pitwall", response.read())
+                with connect(f"ws://{HOST}:{args.http}/ws", origin=self.base,
+                             open_timeout=3, close_timeout=1) as ws:
+                    yield ws
+            finally:
+                server.should_exit = True
+                thread.join(5)
+                self.assertFalse(thread.is_alive())
+
+    def command(self, action, origin=None):
+        request = Request(self.base + "/api/" + action, method="POST",
+                          headers={"Origin": origin or self.base})
+        with urlopen(request, timeout=3) as response:
+            self.assertEqual(response.status, 200)
+
+    def test_udp_record_restart_playback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.serve(tmp) as ws:
+                self.assertEqual(wait_for(ws, lambda d: True)["mode"], "game")
+                with self.assertRaises(HTTPError) as error:
+                    self.command("record", origin="http://example.test")
+                self.assertEqual(error.exception.code, 403)
+                self.command("record")
+                file = Path(tmp) / "recordings" / wait_for(ws, lambda d: d["recording"])["filename"]
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+                    for tick, packets in enumerate(restart_groups()):
+                        for raw in packets:
+                            sender.sendto(raw, self.address)
+                        if tick == 240:
+                            wait_for(ws, lambda d: d.get("invalid"))
+                        if tick == 243:
+                            d = wait_for(ws, lambda d: d["reset"] and d.get("speed"))
+                            self.assertEqual(d["lapMs"], 500)
+                            self.assertFalse(d["invalid"])
+                            self.assertTrue(len(d["trace"]) <= 2)
+                        time.sleep(.004)
+                wait_for(ws, lambda d: d.get("finished"))
+                self.command("record")
+                wait_for(ws, lambda d: not d["recording"])
+                with urlopen(self.base + "/api/laps", timeout=3) as response:
+                    self.assertEqual([len(l["points"]) for l in json.load(response)], [160, 160])
+            demo, runs, rejected = read_runs(file)
+            self.assertFalse(demo)
+            self.assertEqual(rejected, 0)
+            self.assertEqual([l.time_ms for l in runs[1234].laps.values()], [80000, 81600])
+            with self.serve(tmp, file) as ws:
+                self.command("4")
+                d = wait_for(ws, lambda d: d["ended"])
+                self.assertEqual(d["mode"], "replay")
+                self.assertEqual([lap["ms"] for lap in d["laps"]], [80000, 81600])
+                self.assertEqual(d["error"], "")

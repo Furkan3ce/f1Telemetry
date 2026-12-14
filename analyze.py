@@ -13,6 +13,7 @@ from typing import NamedTuple
 import capture
 from protocol import CAR_COUNT, decode, event_details, player_sample
 from terminal_view import TRACKS, compound, lap_time
+from timeline import Timeline
 
 
 class Point(NamedTuple):
@@ -60,7 +61,7 @@ class Run:
         self.length = 0
         self.track = -1
         self.tyre = "—"
-        self.rewind_pending = False
+        self.timeline = Timeline()
 
     def rewind(self, target):
         self.pending.clear()
@@ -71,12 +72,32 @@ class Run:
                 lap.points = [p for p in lap.points if p.session_time < target]
                 lap.rewound = True
                 lap.time_ms = 0
-        self.rewind_pending = True
         self.tyre = "—"
 
-    def consume(self, packet):
+    def consume(self, packet, action=None):
         header = packet.m_header
         kind, player = header.m_packetId, header.m_playerCarIndex
+        if action is None:
+            action = self.timeline.observe(packet)
+        if action == "skip":
+            return
+        if action == "session":
+            self.laps.clear()
+            self.pending.clear()
+            self.tyre = "—"
+        if action in ("restart", "partial"):
+            timing = packet.m_lapData[player]
+            number = timing.m_currentLapNum
+            # Telemetri bu karede tur paketinden önce ulaşmış olabilir.
+            key = (player, header.m_overallFrameIdentifier, header.m_frameIdentifier)
+            current = self.pending.get(key, {})
+            self.pending.clear()
+            self.pending[key] = current
+            for n in list(self.laps):
+                if n >= number:
+                    del self.laps[n]
+            if action == "partial":
+                self.laps[number].rewound = True
         if kind == 1:
             self.length, self.track = packet.m_trackLength, packet.m_trackId
         elif kind == 3 and packet.m_eventStringCode == b"FLBK":
@@ -105,9 +126,6 @@ class Run:
                     self.pending.pop(key, None)
                     return
                 lap = self.laps[number]
-                if self.rewind_pending:
-                    lap.rewound = True
-                    self.rewind_pending = False
                 lap.invalid |= bool(timing.m_currentLapInvalid)
                 lap.pit |= bool(timing.m_pitStatus or timing.m_driverStatus in (2, 3))
                 if timing.m_lastLapTimeInMS and number > 1:
