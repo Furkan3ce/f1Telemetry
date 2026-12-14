@@ -1,45 +1,42 @@
-# Ders 10 · UDP verisini tarayıcıya taşıma
+# Ders 10 · UDP verisini tarayıcıya taşı
 
-**Hedef** birden fazla görünümün aynı oyuncuyu izlemesini ve tek kayıt oluşturmasını sağlamak. Tarayıcı paneli Python sunucusundan ölçümleri alır. Oyun verisi yerel bilgisayarda kalır.
+[Panelin üç veri kaynağı](../KULLANIM.md#panel) aynı ekranı besler. Kaynak değiştiğinde tarayıcının paket yapısını yeniden öğrenmesi gerekmez.
 
 ```text
-F1 25 → UDP 20777 → Feed.live ─────────┐
-PWL veya demo     → Feed.playback ─────┤
-                                      ↓
-                      Dashboard.ingest → SessionState + Run
-                                      ↓
-                        WebSocket /ws → React paneli
-                        GET /api/laps → tur analizi
+F1 25 → UDP → Feed.live ─────────────┐
+PWL veya demo → Feed.playback ──────┤
+                                    ↓
+                           Dashboard.ingest
+                                    ↓
+                           SessionState + Run
+                             ↙             ↘
+                     WebSocket /ws       GET /api/laps
+                     Canlı değerler      Tur noktaları
 ```
 
 ## Veriyi bir kez işle
 
-[hud.py](../hud.py) içindeki `Feed`, FastAPI uygulaması başlatıldığında bir arka plan görevi çalıştırır. Oyun modunda yerel UDP soketini açar. Kayıt açıksa ham baytları zaman damgasıyla diske yazar. [hud_data.py](../hud_data.py) içindeki `Dashboard.ingest` paketi çözer ve oyuncunun görüntüsünü yeniler.
+[hud.py](../hud.py) içindeki `Feed` FastAPI uygulamasıyla başlar. Oyun modunda UDP soketini açar. Kayıt açıksa veriyi zaman damgasıyla diske yazar. [Dashboard.ingest](../hud_data.py) paketi çözer. Anlık panel her kanalın en son taze değerini, karşılaştırma ise eşleşen tur ve araç paketlerini kullanır.
 
-Bir tur paketi ve bir araç telemetrisi paketi farklı sırada gelebilir. Analiz için oyuncu ve iki kare sayacı eşleşmeli. Canlı görünüm ise her kanalın en son taze değerini kullanır. Bir saniye araç verisi gelmezse hız ve vites kaybolur. Daha seyrek gelen lastik setlerinin süresi beş saniyedir.
+## Zamanı hangi saat belirliyor?
 
-## Üç ayrı saat
+- **Tur süresi** oyunun milisaniye alanından gelir. Geri sarma bu değeri değiştirebilir.
+- **Kayıt zamanı** bilgisayarın sürekli ilerleyen saatinden ölçülür. Oynatıcı mesajlar arasındaki beklemeyi bu zamanla belirler.
+- **Ekran güncellemesi** yaklaşık saniyede 10 kez gelir. Tarayıcıya gönderilen grafik yaklaşık son 20 saniyeye ait en fazla 420 nokta taşır. Ham kayıt bundan bağımsızdır.
 
-- Oyun saati ve tur milisaniyesi pist üzerindeki süreyi gösterir. Geri sarma bunları değiştirebilir.
-- Bilgisayarın sürekli ilerleyen saati iki paketin geliş aralığını ölçer. PWL dosyası bu aralıkları saklar.
-- Tarayıcı yaklaşık saniyede 10 kez durum alır. Canlı çizgi son 20 saniyeye ait en çok 420 örneği taşır. Ham kayıt, ekranın yenileme hızından bağımsızdır.
+Demo veya kayıt ilk tarayıcı bağlandığında başlar. Duraklatma oynatma saatini de durdurur. Aynı sunucuyu açan sekmeler oynatma ve kayıt durumunu paylaşır.
 
-Oynatma sırasında duraklatma, sanal saati de durdurur. Böylece duraklatılmış bir kaydın örnekleri eskimez. Oynatma ilk tarayıcı bağlandığında başlar. Aynı sunucuyu açan sekmeler aynı oynatmayı ve kayıt durumunu paylaşır.
+## Tur verisini sorgula
 
-## Arabirimi incele
-
-Panel açıkken ikinci bir PowerShell penceresinde aşağıdaki sorguyu çalıştır.
+[Normal demo](../KULLANIM.md#demo) bitince komut penceresini açık bırak. Varsayılan adresle çalışan panel için ikinci bir PowerShell penceresinde şu sorguyu çalıştır.
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8765/api/laps | Select-Object n,ms,tyre,issue,valid
+$turlar = Invoke-RestMethod http://127.0.0.1:8765/api/laps
+$turlar | Select-Object n,ms,tyre,issue,valid
 ```
 
-Canlı WebSocket durumuna yalnız kısa tur özetleri konur. Ayrıntılı sorgu her uygun tur için en çok yaklaşık 800 örnek verir. Büyük kayıtların tam çözünürlüklü örnekleri için `analyze.py` kullan. Oynatıcı komutları ve kayıt düğmesi aynı sunucudaki POST isteklerini kullanır. Sunucu hem UDP hem HTTP için `127.0.0.1` adresine bağlanır. Farklı ağdan bağlantı henüz yoktur.
+İki satırda `ms` değerleri 80000 ve 81600, `valid` değerleri doğru olmalı. Canlı WebSocket iletisinde tur özetleri bulunur. Ayrıntılı sorgu uygun turların noktalarını da verir. Uzun turlar tarayıcı için yaklaşık 800 noktaya seyreltilir. [HTML raporu](TERMINAL.md#rapor) tüm eşleşmiş noktaları kullanır.
 
-**Deney** [sunucu testinde](../tests/test_server.py) geçici portların nasıl seçildiğini incele. Test bir kayıt başlatır, UDP üzerinden hatalı turu yollar, geri dönüşü gözler ve kaydı tekrar oynatır. Tek başına çalıştırmak için önce paneli bir kez açıp kapat.
+**Deney.** [Sunucu testinde](../tests/test_server.py) bir kaydın nasıl başlatıldığını, UDP mesajlarının nasıl gönderildiğini ve aynı kaydın nasıl yeniden açıldığını incele. Test kendi geçici portlarını seçer.
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_server.py -v
-```
-
-[Sonraki ders](11-panel.md) · [Kullanım](../KULLANIM.md)
+[Sonraki ders · React ve TypeScript](11-panel.md) · [Ders dizini](../README.md)

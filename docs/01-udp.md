@@ -1,21 +1,29 @@
-# Ders 1 · UDP bağlantısı ve paket başlığı
+# Ders 1 · Oyundan gelen ilk paketi oku
 
-Bir UDP paketi tek bir mesaj taşır. Oyunun çalıştığı bilgisayarda PowerShell aç, proje klasörüne gir ve yerel demoyu başlat.
+[Paneli](../KULLANIM.md#panel) canlı oyun modunda açtığında [hud.py](../hud.py) içindeki `Feed.live` UDP mesajlarını bekler. Önce bu mesajların hangi türden olduğunu bulalım.
 
-```powershell
-python .\listen_udp.py --demo --headers
+## Bir mesajın yolculuğu
+
+1. Oyun, [oyun ayarlarında](../KULLANIM.md#oyun) seçtiğin yerel adrese ve UDP portuna veri yollar. `bind` alıcı soketi o adrese bağlar.
+2. Sunucu `sock_recv` ile bir datagram, yani tek bir UDP mesajı alır. UDP mesajlarının ulaşması veya gönderildikleri sırayla gelmesi garanti edilmez.
+3. [protocol.decode](../protocol.py) ilk 29 bayttaki ortak başlığı okur. Tür ve uzunluk eşleşiyorsa mesajı uygun veri yapısına dönüştürür.
+4. [Dashboard.ingest](../hud_data.py) kabul edilen paketi işleyerek tarayıcının göstereceği durumu günceller.
+
+## Başlığın ilk yedi baytı
+
+Derslerdeki Python örneklerini proje klasöründe çalıştırabilirsin. [Panelin ilk kurulumundan](../KULLANIM.md#panel) sonra PowerShell’de `.\.venv\Scripts\python.exe` ile Python’u aç ve kodu yapıştır. `exit()` ile çıkabilirsin.
+
+```python
+import struct
+from send_demo import demo_packet
+
+data = demo_packet(1)
+format_id, version, packet_id = struct.unpack_from("<H3xBB", data)
+print(format_id, version, packet_id, len(data))  # 2025 1 6 1352
 ```
 
-Her satırda paket ID’sini, türünü, beklenen boyutu ve alınan paket sayısını izle. Gerçek oyunda aynı görünümü açmak için `--demo` seçeneğini kaldır.
+`<` küçük uçlu bayt sırasını belirtir. `H` iki baytta formatı okur. `3x` oyun yılı ve sürüm alanlarını atlar. İki `B` paket sürümü ve kimliğini okur. Sonuçta ID 6, 1.352 baytlık araç telemetrisidir.
 
-1. `127.0.0.1` bu bilgisayarı, `20777` ise uygulamanın dinlediği UDP portunu belirtir. `bind` bu adresi ve portu dinleyiciye bağlar.
-2. `recvfrom` tek bir datagram ve gönderenin adresini getirir. UDP'de paketlerin teslimi ve sıralaması garanti edilmez.
-3. F1 25'in 2025 formatında başlık 29 bayttır. İlk 7 baytı tek başına okumak için `struct.unpack_from("<H3xBB", data)` kullanılabilir. `<` küçük uçlu bayt sırasını belirtir, `H` iki bayttan formatı okur, `3x` üç baytı atlar, iki `B` de paket sürümünü ve türünü okur.
-4. `Car Telemetry` geldiğinde ID 6 satırında 1352 baytlık araç telemetrisini görürsün. Sayaç bütün paket türlerini toplar. Oyunda ayarladığın 20 Hz, bu hızda gönderilen her tür için ayrı geçerlidir.
+**Deney.** [Paket sayacı](TERMINAL.md#paket) komutunu çalıştır. Örnekte araç telemetrisi 320 kez, yarış sonucu bir kez gelir. Oyunda hangi paketleri göreceğin seans türüne bağlıdır.
 
-
-**Deney.** `python .\listen_udp.py --demo --speed 0 --headers` ile beklemeden son tabloya git. Neden `Car Telemetry` 320 kez, `Final Classification` yalnızca bir kez geliyor?
-
-Sürüş kanalları tur boyunca güncellenir. Sıralamayı yarışın sonunda bir kez göndermek yeterlidir. `listen_udp.py` içindeki `live_packets` yerel soketten, `demo_packets` ise ayrı bir test portundan okur. İki yol da `protocol.decode` fonksiyonuna ulaşır.
-
-[Sonraki ders · Oyuncu aracı](02-oyuncu.md)
+[Sonraki ders · Oyuncu aracı](02-oyuncu.md) · [Ders dizini](../README.md)

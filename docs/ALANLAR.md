@@ -1,4 +1,6 @@
-# F1 25 · UDP 2025 alan dizini
+# Pitwall Live · F1 25 UDP 2025 alan dizini
+
+[Paketleri inceleme](TERMINAL.md#paket) · [Olaylar dersi](04-paketler.md) · [Kullanım kılavuzu](../KULLANIM.md)
 
 Tablolar `layouts.py` içindeki türleri gösterir. Her başlangıç değeri kendi yapısının sıfırıncı baytına göredir. Çok boyutlu dizilerde önce dış indeks yazılır. `u` işaretsiz, `i` işaretli tam sayıdır. `f32` ve `f64` kayan noktalı sayılardır. Sayısal son ekler bit sayısıdır. `char[32]` UTF-8 isim alanıdır. Tüm sayılar küçük uçludur.
 
@@ -21,7 +23,11 @@ Tablolar `layouts.py` içindeki türleri gösterir. Her başlangıç değeri ken
 | 14 | [PacketTimeTrialData](#packettimetrialdata) | 101 | Zaman denemesi, en iyi ve rakip tur |
 | 15 | [PacketLapPositionsData](#packetlappositionsdata) | 1131 | Tur bazında araç sıraları |
 
-Bir örneği terminalde incelemek için `python .\listen_udp.py --demo --speed 0 --inspect 7` komutundaki 7’yi tür numarasıyla değiştir. Bütün örnekler için `--export` kullan. V1 olay ayrıntı alanı 12 bayttır, örneğin `SGSV` bilgilerinin ilk beş baytı anlamlıdır.
+Tablodaki ID’yi [tek paket sorgusunda](TERMINAL.md#paket) kullanabilirsin. Örneğin ID 6 hız, gaz ve fren alanlarını taşır. Bir kaydın tamamını açmak için [JSONL dışa aktarma](TERMINAL.md#rapor) adımlarını izle.
+
+## Olay kodları
+
+ID 3 paketinin ayrıntı alanı 12 bayttır. Kullanılan bayt sayısı olay koduna bağlıdır. Örneğin `SGSV` ilk beş baytı kullanır.
 
 | Olay | Ayrıntı yapısı |
 |---|---|

@@ -1,6 +1,10 @@
-# Ders 4 · 16 paket ve 21 olay
+# Ders 4 · Paketleri ve olay kodlarını ayırt et
 
-Bir datagramın ilk 29 baytı ortak başlıktır. `protocol.decode` önce formatı, türü, sürümü, toplam uzunluğu ve seans süresini doğrular. `PACKETS` tablosu ID’yi beklenen yapıya bağlar. `layouts.Record` sınıfı küçük uçlu bayt sırasını ve boşluksuz yerleşimi kullanır.
+Pitwall 16 paket türünü ve 21 olay kodunu tanır. **Canlı panel** seçili ölçümleri gösterir. Bir paketin tüm alanlarını incelemek için [alan dizinini](ALANLAR.md) ve [paket inceleme komutunu](TERMINAL.md#paket) kullan.
+
+## Türden yapıya
+
+[protocol.decode](../protocol.py) formatı, türü, paket sürümünü, uzunluğu ve seans süresini doğrular. `PACKETS` tablosu kimliği [layouts.py](../layouts.py) içindeki yapıya bağlar. Yapılar küçük uçlu bayt sırasını kullanır. `from_buffer_copy` verileri alanlar arasında boşluk bırakmadan tanımlanmış yapıya kopyalar.
 
 ```python
 from send_demo import demo_packet
@@ -12,19 +16,18 @@ print(packet.m_carTelemetryData[i].m_speed)  # 135
 print(packet_dict(packet)["packetName"])    # Car Telemetry
 ```
 
-`from_buffer_copy` gelen baytları yapıya kopyalar. İç içe dizilerdeki adlar EA’nın TXT şemasına uygundur. PDF’deki `m_carSetups` TXT dosyasında `m_carSetupData`, `m_vehicleFiaFlags` ise `m_vehicleFIAFlags` olarak geçer. Her iki belgedeki konumlar aynıdır.
+## Aynı paket, farklı olay
 
-## Olayların değişken içeriği
+ID 3 paketi 45 bayttır. Ortak başlıktan sonra dört karakterlik olay kodu ve 12 bayt ayrıntı gelir. Bu son bölümün yorumunu `EVENTS` tablosu seçer.
 
-ID 3 toplam 45 bayttır. Başlıktan sonraki dört karakter olay kodudur. Son 12 baytı bu koda göre yorumlarız. Örneğin `SGSV` bir araç indeksi ve saniye cinsinden bekleme süresi, `FLBK` ise kare ve zaman taşır. Bazı olaylarda ayrıntı boş gelir. Tanınmayan olayın verisi `rawHex` alanında korunur.
+| Kod | Ayrıntı | Uygulamadaki anlamı |
+|---|---|---|
+| `SSTA` | Ek alan yok | Seans başlar. |
+| `FLBK` | Geri dönülen kare ve seans zamanı | Etkilenen tur yeniden değerlendirilir. |
+| `SGSV` | Araç indeksi ve bekleme süresi | Dur-kalk cezasının tamamlanması kayda geçer. |
 
-```powershell
-python .\listen_udp.py --demo --inspect 3
-python .\listen_udp.py --demo --inspect 15 --speed 0
-```
+Tanınmayan bir olayın baytları JSON içinde `rawHex` olarak saklanır. Olay kodu ile paket ID’sini ayrı düşün. `SSTA` ve `FLBK` aynı ID ile taşınır.
 
-İlk komutun çıktısında `SSTA` olayını bul. İkincisinde `m_positionForVehicleIdx` dizisini incele. Bu dizi en çok 50 satır ve her satırda 22 araç tutar. `m_lapStart` ilk satırın tur indeksidir. `m_numLaps` geçerli satır sayısını verir.
+**Deney.** [Tek paket inceleme](TERMINAL.md#paket) örneğindeki `--inspect 6` seçeneğini `--inspect 3` yap. İlk olay `SSTA` olur. `--inspect 4` ile katılımcıların `m_numActiveCars` değerini 22 elemanlı dizi kapasitesiyle karşılaştır.
 
-**Deney.** `--inspect 4` ile isimleri ve renkleri oku. 22 kayıtlık bir dizinin yalnızca ilk dört elemanı demoda doludur. Gerçek seansta aktif araçları ayırt etmek için `m_numActiveCars` ile birlikte tur paketindeki `m_resultStatus` değerini kontrol et.
-
-[Alan ve bayt tablosu](ALANLAR.md) · [Sonraki ders · Kanalları birleştirme](05-durum.md)
+[Sonraki ders · Anlık durum](05-durum.md) · [Ders dizini](../README.md)

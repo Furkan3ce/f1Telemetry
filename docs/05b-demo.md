@@ -1,21 +1,26 @@
-# Ders 5B · Oyunsuz bir seans üretme
+# Ders 5B · Oyunsuz bir seans üret
 
-Gerçek oyunu her kod değişikliğinde açmak yerine aynı senaryoyu tekrar üretebilmek için `send_demo.py` içinde üç parça var.
+[Normal demo ve restart demosu](../KULLANIM.md#demo) farklı sorunları sınar. Normal demo ölçümleri ve tur farkını kontrol eder. Restart demosu bunlara bir de yarıda bırakılan deneme ekler.
 
-1. `grid_packets` oyuncu ve rakipleri, araç ayarlarını, lobiyi ve zaman denemesi verisini kurar. Oyuncu indeksi 3’tür. İlk araç sabit 270 km/sa giden başka bir sürücüdür.
-2. `demo_groups` iki turda 320 sürüş karesi oluşturur. Bir karedeki hareket, tur, durum, genişletilmiş hareket ve araç telemetrisi paketleri aynı kare kimliğini taşır. `slow_packets` diğer kanalları daha seyrek ekler.
-3. Son grupta kesinleşmiş geçmiş, tur sıraları, damalı bayrak, sonuç ve seans sonu gelir. Örnekte birçok oyun modu bir arada yer alır.
+## Normal demo hangi verileri üretir?
 
-Her tur 160 kare sürer. Gönderim hızı saniyede 20 kare olduğundan bir tur yaklaşık 8 saniyede ekrana gelir. Oyunun sanal zamanında ise 80,000 ve 81,600 saniyelik turlar vardır. Ekrandaki süreyi duvar saatiyle karşılaştırırken bu farkı hesaba kat.
+[send_demo.py](../send_demo.py) içindeki `grid_packets` katılımcıları, lobiyi, araç ayarlarını ve zaman denemesi verisini kurar. `demo_groups` iki turda 320 sürüş karesi oluşturur. Aynı karedeki hareket, tur, durum ve araç telemetrisi aynı kare kimliğini taşır. `slow_packets` diğer kanalları daha seyrek ekler. Son grupta kesinleşmiş geçmiş, sıralama ve seans sonu gelir.
 
-## Tek ve çift terminal
+Her tur 160 kare sürer. Saniyede 20 kareyle bir tur yaklaşık 8 saniyede oynar. Tur paketlerindeki süreler ise 80.000 ve 81.600 milisaniyedir. Bu sayede kısa bir testte tam tur karşılaştırması yapabiliriz.
 
-`python .\listen_udp.py --demo` geçici bir UDP portu açar. Her datagram gerçekten yerel soketten geçer. İki bağımsız süreç arasındaki bağlantıyı denemek için ilk terminalde `python .\listen_udp.py --port 20778 --headers`, ikincide `python .\send_demo.py --port 20778` çalıştır.
+## Demo ile UDP testini ayır
+
+| Deneme | Veri yolu | Neyi kontrol eder? |
+|---|---|---|
+| Panel menüsü 2 | `demo_groups` → `Feed.playback` | Arayüz ve analiz |
+| Panel menüsü 3 | [restart.pwl](../ornekler/restart.pwl) → `Feed.playback` | Hatalı denemeyi temizleme ve kayıt okuma |
+| [Terminal demosu](TERMINAL.md#paket) | Geçici UDP portu → `demo_packets` | Yerel soket ve paket çözme |
+| [Sunucu testi](08-test.md) | UDP → `Feed.live` → WebSocket | Kayıt, tekrar oynatma ve panel verisi |
 
 ## Farkın oluştuğu yeri bul
 
-İkinci turda frenleme yaklaşık 1.641 metrede başlar. İlk turda yaklaşık 1.750 metrede başlar. Demonun zaman modeli ikinci tura bu bölgede 1,600 saniyelik fark ekler. Hız ve mesafe kanalları eğitim için ayrı üretilir. Bu fark bir fizik simülasyonundan hesaplanmış sürüş tavsiyesi değildir.
+İkinci turda frenleme yaklaşık 1.641 metrede, ilk turda yaklaşık 1.750 metrede başlar. Örnek zaman modeli ikinci tura bu bölgede 1,600 saniye ekler. Hız ve mesafe ayrı üretilir. Bu yüzden demodaki farkı gerçek araç için bir frenleme tavsiyesi olarak yorumlama.
 
-**Deney.** `python .\listen_udp.py --demo --speed 0 --inspect 4` ile katılımcı adlarını incele. Ardından aynı komutun sonuna 4 yerine 6 yaz ve hız alanlarını karşılaştır.
+**Deney.** **Tur analizi** içinde önce **Fren**, ardından **Zaman farkı** seç. Farkın arttığı mesafe ile iki fren eğrisinin ayrıldığı mesafeyi karşılaştır.
 
-[Sonraki ders · Kayıt ve oynatma](06-kayit.md)
+[Sonraki ders · Ham kayıt](06-kayit.md) · [Ders dizini](../README.md)

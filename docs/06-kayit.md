@@ -1,24 +1,30 @@
-# Ders 6 · Ham kayıt, tekrar oynatma ve dışa aktarma
+# Ders 6 · Sürüşü zamanlamasıyla sakla
 
-Bir oturumu yeniden incelemek için paketi gelme anıyla birlikte saklarız. `capture.py` dosyası Pitwall v1 biçimini uygular. Dosya `PITWALL` imzası, sürüm baytı ve kaynak baytıyla başlar. Kaynak baytı yerleşik demo için 1, normal UDP girişi için 0’dır.
+[Kaydet ve Durdur](../KULLANIM.md#kayit) düğmeleri bir `.pwl` dosyasına yazmayı başlatır ve bitirir. [Feed.toggle_recording](../hud.py) her başlangıçta `recordings` altında yeni bir dosya açar. Kayıt düğmesi o anda izlediğin seansı sıfırlamaz.
 
-| Parça | Uzunluk | Anlam |
+## Dosyanın içinde ne var?
+
+[capture.py](../capture.py) dosyasındaki PWL biçimi kendi sürüm baytını taşır. İlk dokuz bayt dosyayı tanımlar. Sonraki üç öğe her UDP mesajı için tekrarlanır.
+
+| Parça | Uzunluk | İçerik |
 |---|---|---|
-| Dosya başlığı | 9 bayt | İmza, sürüm ve kaynak |
-| Kayıt zamanı | 8 bayt | Başlangıçtan beri geçen nanosaniye, uint64 |
-| Uzunluk | 2 bayt | UDP gövdesi uzunluğu, uint16 |
-| Veri | Değişken | Alındığı haliyle tek datagram |
+| Dosya başlığı | 9 bayt | `PITWALL` imzası, biçim sürümü 1 ve kaynak baytı |
+| Kayıt zamanı | 8 bayt | Başlangıçtan beri geçen nanosaniye |
+| Uzunluk | 2 bayt | UDP mesajının bayt sayısı |
+| Veri | Değişken | Alındığı hâliyle tek mesaj |
 
-`<QH` ilk iki kayıt alanını küçük uçlu okur. UDP verisini çözmeden önce diske yazmak, sonradan desteklenmeyen veya bozuk bir paketi de incelemeyi sağlar. Kayıt dosyasındaki zaman tekrar hızını belirler. Tur süreleri için oyunun milisaniye alanlarını kullanırız.
+Kaynak baytı demo için 1, normal UDP girişi için 0’dır. `<QH` zaman ile uzunluğu küçük uçlu okur. Sunucu veriyi çözmeden önce diske yazdığı için reddedilen bir mesaj da sonradan incelenebilir. Oyunda zamanı geri aldığında dosya yazılmaya devam eder. Hatalı denemeyi analiz aşamasında ayırırız.
+
+## Aynı kaydı tekrar kullan
+
+[demo.pwl](../ornekler/demo.pwl) dosyasını `Panel.cmd` üzerine sürükle. İlk turu 0,5×, ikinciyi 2× hızla izle. Oynatma hızı mesajlar arasındaki beklemeyi değiştirir. Tur sürelerini doğrudan oyun paketinden alırız.
+
+**Deney.** Kendi örnek dosyanı üretmek istersen proje klasöründeki PowerShell’de aşağıdaki komutu çalıştır. Hedef dosya mevcutsa yeni ad seç.
 
 ```powershell
-python .\listen_udp.py --demo --record deneme.pwl
-python .\listen_udp.py --replay deneme.pwl --speed 2
-python .\listen_udp.py --replay deneme.pwl --speed 0 --export deneme.jsonl
+.\.venv\Scripts\python.exe .\listen_udp.py --demo --record deneme.pwl --speed 0
 ```
 
-JSONL’de her satır bir paket içerir. İsim alanları UTF-8 metne, diziler listelere, sonlu olmayan ondalıklar `null` değerine dönüşür. 64 bit `m_sessionUID` alanını JavaScript’e aktarırken hassasiyeti korumak için JSON okumadan önce büyük tam sayıları koruyan bir okuyucu kullan.
+[JSONL dışa aktarma](TERMINAL.md#rapor) her çözülebilen paketi bir satıra yazar. Diziler listelere, sonlu olmayan sayılar `null` değerine dönüşür. 64 bit `m_sessionUID` değerini JavaScript’te kullanırken büyük tam sayıları koruyan bir JSON okuyucusu seç.
 
-**Deney.** Aynı kaydı 0,5 ve 2 kat hızda aç. Komutlarda ondalık ayıracı olarak nokta kullan. Son paket sayısı ve tur zamanları eşit kalmalı. Üçüncü komut tüm alanları açtığı için JSONL dosyası daha fazla yer kaplar.
-
-[Sonraki ders · Tur analizi](07-analiz.md)
+[Sonraki ders · Tur analizi](07-analiz.md) · [Ders dizini](../README.md)

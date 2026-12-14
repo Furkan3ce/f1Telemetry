@@ -1,29 +1,37 @@
-# Ders 8 · Yerel doğrulama ve gerçek oyun testi
+# Ders 8 · Otomatik kontroller ve oyun testi
 
-Proje klasöründe `python .\check.py` çalıştır. Bir dosyayı düzenlerken `python .\check.py --watch` açık kalabilir. Bu kip başlangıçta ve Python dosyaları veya rapor şablonu değiştiğinde bütün testleri yeni bir Python işleminde çalıştırır. `Ctrl+C` ile kapanır.
+[Panel.cmd](../Panel.cmd) menüsünden **4** seç. Komut penceresindeki sonucun `OK` olduğunu doğrula. `skipped` varsa atlanan testin yanındaki nedeni oku. Testlerin sayısı sürüme göre değişebilir.
 
-## Protokolü doğrulama
+## Hangi test neyi kontrol eder?
 
-`tests/test_protocol.py` örnek paketi üretim kodundan bağımsız bayt konumlarıyla kurar. Her ID için en az bir alan kontrol edilir. Örneğin 15 numaralı paketin son elemanı, iki boyutlu sıra dizisinin 50. satır ve 22. sütunundadır.
+| Dosya | Kontrol |
+|---|---|
+| [test_protocol.py](../tests/test_protocol.py) | Paket boyutları, alan konumları, olaylar ve oyuncu seçimi |
+| [test_local.py](../tests/test_local.py) | Yerel UDP, PWL, JSONL, HTML ve tur farkı |
+| [test_restart.py](../tests/test_restart.py) | Çizgiye dönüş, tur ortasına geri sarma ve geciken mesajlar |
+| [test_hud.py](../tests/test_hud.py) | Panelin gösterdiği değerler, eski verinin kaybolması ve canlı grafiğin sıfırlanması |
+| [test_server.py](../tests/test_server.py) | Geçici UDP ve HTTP portlarında kayıt, WebSocket ve tekrar oynatma |
+| [test_docs.py](../tests/test_docs.py) | Kılavuzdaki menü, sürüm, yerel bağlantılar, komutlar ve paket tabloları |
 
-```python
-offset = 29 + 2 + 49 * 22 + 21  # 1130
+Örneğin ID 15’in son elemanının konumu `29 + 2 + 49 × 22 + 21 = 1130` bayttır. Satır ve sütunlar yer değiştirirse toplam boyut aynı kalabilir. Bu yüzden protokol testinde boyutun yanında alanın konumu da kontrol edilir.
+
+## Geliştirirken testleri tekrarla
+
+Paneli bir kez kurduktan sonra proje klasöründe PowerShell aç. [check.py](../check.py) Python dosyalarını, Markdown belgelerini, başlatıcıyı, rapor şablonunu, arayüz paket bilgisini ve TypeScript kaynaklarını izler. Değişiklik gördüğünde testleri yeniden başlatır. `Ctrl+C` ile durdurabilirsin.
+
+```powershell
+.\.venv\Scripts\python.exe .\check.py --watch
 ```
 
-Dizi boyutları ile alan sırası yer değiştirirse toplam uzunluk doğru kalabilir. Son sütunu ve satırı okumak bu tür bir hatayı yakalar. Test ayrıca 21 olayın ayrıntı seçimini, hatalı boyut ve sürümü, dizi dışı oyuncu indeksini, dört lastiği ve eski paketleri kontrol eder.
+Otomatik testler oyunu veya tarayıcıyı açmaz. Arayüzü değiştirdiğinde [derleme adımlarını](11-panel.md) uygula. Normal demoda üç sekmeyi, restart demosunda hatalı denemenin temizlendiğini ayrıca kontrol et.
 
-## Baştan sona doğrulama
+## Gerçek sürüş kontrolü
 
-`tests/test_local.py` gerçek bir yerel UDP soketi açar. Kısa mesajdan sonra geçerli paketlerin işlenmesini, 16 türün kaydını, tekrar oynatmayı, tek paket incelemeyi, JSONL satırlarını ve rapor grafiklerini kontrol eder. Test verileri geçici dizinde oluşturulur.
+1. [Canlı oyuna bağlan](../KULLANIM.md#oyun). Antrenmana girmeden önce kaydı başlat. Oyunla birlikte aynı porta örnek veri gönderme.
+2. Düzlükte hız, vites ve gazı, virajda fren ve direksiyonu kontrol et. Lastik ekranında ön ve arka değerleri karşılaştır.
+3. Pit çıkışından sonra bir temiz tur tamamla. Sonraki denemeyi baştan başlatıp tamamla. Çizgiyi geçtikten sonra birkaç saniye daha ilerle.
+4. Kaydı durdur. [Tekrar oynat](../KULLANIM.md#kayit) ve tur sürelerini oyunla karşılaştır. Fark varsa dosyayı, oyun modunu ve paneldeki uyarıyı sakla.
 
-**Deney.** `python .\listen_udp.py --demo --headers --speed 0` ile 16 türü say. Sonra `python .\listen_udp.py --replay .\ornekler\demo.pwl --speed 0 --headers` ile hazır kaydı say. Her ikisi de 1.778 paket ve sıfır ret vermeli.
+Gerçek bir seansta tüm paket türlerinin gelmesi gerekmez. Örneğin lobi, yarış sonu ve zaman denemesi verileri farklı koşullarda gönderilir.
 
-## F1 25 kabul testi
-
-1. Antrenmana girmeden önce kayıt başlat. Oyunla birlikte örnek göndericiyi çalıştırırsan iki kaynak aynı porta yazabilir.
-2. Pit çıkışından sonra en az iki geçerli hızlı tur tamamla. Son süre kesinleşsin diye çizgiyi geçip birkaç saniye daha ilerle.
-3. Düzlükte vites, hız ve gazı, virajda fren ve direksiyonu, lastik ekranında dört köşeyi kontrol et. Lastik setlerini görebilmek için envanter sunan bir yarış hafta sonu kullan.
-4. Bir kaydı `--headers` ile tekrar aç. Normal bir sürüşte 2, 6, 7 ve 10 numaralı paketler beklenir. Lobi, yarış sonu, zaman denemesi gibi paketler yalnız ilgili koşullarda gelir.
-5. Ham dosyayı koru. Reddedilen paket olursa son uyarıyı, oyun modunu ve UDP formatını kaydet. Aynı kaydın `--replay` çıktısıyla hatayı tekrarla.
-
-[Komut kılavuzu](../KULLANIM.md) · [Ders dizini](../README.md)
+[Sonraki ders · Restart ve geri sarma](09-restart.md) · [Ders dizini](../README.md)
