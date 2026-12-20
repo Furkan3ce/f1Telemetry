@@ -1,4 +1,4 @@
-"""Ortak tur sınırları. Canlı ekran ve kayıttan analiz aynı kuralları uygular."""
+"""Share lap boundary rules between live telemetry and offline analysis."""
 
 from protocol import CAR_COUNT
 
@@ -39,9 +39,9 @@ class Timeline:
         action = "normal"
         if self.last:
             old_frame, old_number, old_ms, old_distance, old_time = self.last
-            # Aynı tur başa döndü mü? Geç kalan tek bir UDP paketi bunu tetiklememeli.
+            # Detect a restart on the same lap without reacting to a single delayed packet.
             if frame <= old_frame:
-                # Sayaç sıfırlanması tek bir gecikmiş pakete bakarak doğrulanamaz.
+                # One late packet cannot confirm a counter reset.
                 if not (frame < 120 and old_frame - frame > 5
                         and h.m_sessionTime + 0.35 < old_time and near_line):
                     return "skip"

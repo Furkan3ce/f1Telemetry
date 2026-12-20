@@ -21,11 +21,11 @@ function Graph({lines,start,end,live=false,low=0,marks=[]}:GraphProps) {
     return l.label+' · '+(+p[l.col].toFixed(l.unit==='s'?3:1))+' '+l.unit
   }):[]
   const sector=marks.filter(([pos])=>pos<=x).at(-1)?.[1]
-  const position=(sector?'S'+sector+' · ':'')+(live?(x-end).toFixed(2)+' sn':Math.round(x)+' m')
+  const position=(sector?'S'+sector+' · ':'')+(live?(x-end).toFixed(2)+' s':Math.round(x)+' m')
   return <div className="graph">
     <div className="legend">{lines.map(l=><span key={l.label}><i style={{background:l.color}}/>{l.label} <small>{l.unit}</small></span>)}</div>
     <div className={'plot '+(live?'live':'')+(marks.length?' marked':'')}
-      {...(!live?{tabIndex:0,role:'slider','aria-label':'Grafik mesafesi',
+      {...(!live?{tabIndex:0,role:'slider','aria-label':'Distance along the track',
         'aria-valuemin':Math.round(start),'aria-valuemax':Math.round(end),'aria-valuenow':Math.round(x),
         'aria-valuetext':[position,...readout].join(', ')}:{})}
       onBlur={()=>move(undefined)} onKeyDown={e=>{
@@ -42,7 +42,7 @@ function Graph({lines,start,end,live=false,low=0,marks=[]}:GraphProps) {
         <span>{+(top-(top-low)*t/4).toFixed(2)}</span>{live&&<span>{100-t*25}%</span>}
       </div>)}
       {ticks.map(t=><div key={t} className="vertical" style={{left:t*25+'%'}}>
-        <span>{live?t===4?'Şimdi':Number(((end-start)*(t/4-1)).toFixed(2))+' sn':Math.round(start+(end-start)*t/4)+' m'}</span>
+        <span>{live?t===4?'Now':Number(((end-start)*(t/4-1)).toFixed(2))+' s':Math.round(start+(end-start)*t/4)+' m'}</span>
       </div>)}
       {marks.filter(([pos])=>pos>=start&&pos<=end).map(([pos,num])=>{
         const left=at([pos])
@@ -74,19 +74,19 @@ export function LivePlot({d,show}:{d:Data;show:boolean}) {
   const [seconds,choose]=useState(10)
   const values=d.trace.filter(p=>p[0]>=d.now-seconds-0.1)
   const lines=[
-    {label:'Hız',color:lime,col:1,max:400,unit:'km/sa',values},
-    {label:'Gaz',color:'var(--teal)',col:2,max:100,unit:'%',values},
-    {label:'Fren',color:'var(--red)',col:3,max:100,unit:'%',values}
+    {label:'Speed',color:lime,col:1,max:400,unit:'km/h',values},
+    {label:'Throttle',color:'var(--teal)',col:2,max:100,unit:'%',values},
+    {label:'Brake',color:'var(--red)',col:3,max:100,unit:'%',values}
   ]
   return <article className="telemetry">
-    <div className="top"><h2><Activity/>Telemetri</h2>
-      <div className="switch">{[5,10,20].map(t=><button key={t} onClick={()=>choose(t)} aria-pressed={seconds===t}>{t} sn</button>)}</div>
+    <div className="top"><h2><Activity/>Telemetry</h2>
+      <div className="switch">{[5,10,20].map(t=><button key={t} onClick={()=>choose(t)} aria-pressed={seconds===t}>{t} s</button>)}</div>
     </div>
     <Graph lines={lines} start={d.now-seconds} end={d.now} live marks={show?d.crossings:[]}/>
   </article>
 }
 
-// A turunun zamanını B turundaki mesafelerde doğrusal olarak ara.
+// Interpolate lap A's time at each distance sampled on lap B.
 function delta(a:number[][],b:number[][]) {
   const result:number[][]=[]
   let i=1
@@ -99,7 +99,7 @@ function delta(a:number[][],b:number[][]) {
   return result
 }
 
-// Sınır iki örneğin arasındaysa yalnızca grafik için ara değer üret.
+// Interpolate boundaries between samples for display only.
 function within(points:number[][],start:number,end:number) {
   const result:number[][]=[]
   for(let i=0;i<points.length;i++){
@@ -120,8 +120,8 @@ function SplitCards({first,second,edges,active,pick}:{
   first:Lap;second?:Lap;edges:number[];active:number;pick:(n:number)=>void
 }) {
   const duration=(l:Lap,n:number)=>n?l.splits?.[n-1]:l.ms
-  return <div className="splitCards" role="group" aria-label="Grafikte gösterilecek bölüm">
-    {['Tüm tur','S1','S2','S3'].map((name,n)=>{
+  return <div className="splitCards" role="group" aria-label="Track section to display">
+    {['Full lap','S1','S2','S3'].map((name,n)=>{
       const a=duration(first,n),b=second&&duration(second,n)
       const gap=a&&b?(b-a)/1000:undefined
       const meters=!n?[0,edges.at(-1)!]:edges.slice(n-1,n+1)
@@ -168,38 +168,38 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
   const diff=useMemo(()=>{
     if(samples.length<2 || samples.some(s=>s.length<2)) return []
     const values=delta(samples[0],samples[1])
-    // Sektör görünümünde önceki sektörlerin birikmiş farkını çıkar.
+    // In sector view, subtract the time delta accumulated in earlier sectors.
     const base=start>0&&values.length?values[0][1]:0
     return values.map(([x,v])=>[x,+(v-base).toFixed(3)])
   },[samples,start])
   const limit=Math.max(.2,Math.ceil(Math.max(0,...diff.map(p=>Math.abs(p[1])))*5)/5)
-  const metrics=['Hız','Gaz','Fren','Zaman farkı']
+  const metrics=['Speed','Throttle','Brake','Time delta']
   const lines:Line[]=metric===3?[{label:selected?'S'+selected+' · B − A':'B − A',unit:'s',values:diff,col:1,color:purple,max:limit}]:
-    [first,second].filter(Boolean).map((l,i)=>({label:(i?'B':'A')+' · Tur '+l.n,color:i?purple:lime,
-        col:metric+2,max:metric?100:400,unit:metric?'%':'km/sa',values:samples[i]}))
+    [first,second].filter(Boolean).map((l,i)=>({label:(i?'B':'A')+' · Lap '+l.n,color:i?purple:lime,
+        col:metric+2,max:metric?100:400,unit:metric?'%':'km/h',values:samples[i]}))
   function picker(label:string,laps:Lap[],value:Lap,onChange:(n:number)=>void){
     return <label>{label} <select value={value.n} onChange={e=>onChange(+e.target.value)}>
-      {laps.map(l=><option key={l.n} value={l.n}>Tur {l.n} · {clock(l.ms)}</option>)}</select></label>
+      {laps.map(l=><option key={l.n} value={l.n}>Lap {l.n} · {clock(l.ms)}</option>)}</select></label>
   }
   return <article className="wide">
-    <div className="top"><h2><ChartNoAxesCombined/>Tur analizi</h2><div className="switch">
+    <div className="top"><h2><ChartNoAxesCombined/>Lap analysis</h2><div className="switch">
       {metrics.map((m,i)=><button key={m} disabled={i===3&&!second} onClick={()=>select(i)} aria-pressed={metric===i}>{m}</button>)}
     </div></div>
-    {failed?<p>Tur verileri alınamadı. Bağlantıyı kontrol edip sekmeyi yeniden aç.</p>:first?<>
+    {failed?<p>Could not load laps. Check your connection and reopen this tab.</p>:first?<>
       <div className="pickers">{picker('A',ready,first,pickA)}{second&&picker('B',rest,second,pickB)}
-        {show?<span className="caption">{second?'B − A · Pozitif fark B’nin daha yavaş olduğunu gösterir.':'Grafiği yakınlaştırmak için bir sektör seç.'}</span>:
+        {show?<span className="caption">{second?'B − A · A positive delta means B is slower.':'Select a sector to zoom in.'}</span>:
           second&&<strong className={second.ms>first.ms?'bad':'good'}>B − A &nbsp; {signed((second.ms-first.ms)/1000)}</strong>}</div>
       {show&&<SplitCards first={first} second={second} edges={edges} active={selected} pick={pick}/>}
-      {show&&!d.boundaries&&<p>Sektör mesafeleri eksik veya geçersiz. Yalnızca tam tur çizilebilir.</p>}
-      {show&&(first.derivedS3||second?.derivedS3)&&<p>* S3, geçmiş paketi gelmediği için tur süresinden S1 ve S2 çıkarılarak hesaplandı.</p>}
+      {show&&!d.boundaries&&<p>Sector distances are missing or invalid. Only the full lap is available.</p>}
+      {show&&(first.derivedS3||second?.derivedS3)&&<p>* No session history received. S3 is calculated as lap time minus S1 and S2.</p>}
       {lines.every(l=>l.values.length>1)?<Graph key={selected} lines={lines} start={start} end={end}
-        marks={marks.filter(([p])=>p<end)} low={metric===3?-limit:0}/>:<p>Bu bölümde yeterli ortak ölçüm yok.</p>}
-      <p aria-live="polite">{!second?'İkinci tam tur geldiğinde A ve B turlarını karşılaştırabilirsin.':selected?
-        'S'+selected+' · '+metersLabel(start)+'–'+metersLabel(end)+' m. '+(metric===3?'Eğri sektör girişinde sıfırlanır. Karttaki süreler oyunun zamanlamasına dayanır.':'Diğer grafikleri de aynı aralıkta inceleyebilirsin.'):
-        show?'Bir sektöre tıklayarak o bölümü büyüt. Tüm tur ile tam mesafeye dön.':'Turlar pist mesafesine göre hizalanır. Pozitif fark B turunun daha yavaş olduğunu gösterir.'}</p>
-    </>:<p>Geçerli ve tam bir tur bekleniyor. İlk tur süresi kesinleştiğinde grafik açılır.</p>}
-    <div className="scroll"><table><thead><tr><th>Tur</th><th>Süre</th><th>Hamur</th><th>Analiz</th></tr></thead>
-      <tbody>{rows.map(l=><tr key={l.n}><td>{l.n}</td><td>{clock(l.ms||undefined)}</td><td>{l.tyre}</td><td>{l.issue||'Hazır'}</td></tr>)}</tbody>
+        marks={marks.filter(([p])=>p<end)} low={metric===3?-limit:0}/>:<p>Too few matching samples in this section.</p>}
+      <p aria-live="polite">{!second?'Complete a second valid lap to compare A and B.':selected?
+        'S'+selected+' · '+metersLabel(start)+'–'+metersLabel(end)+' m. '+(metric===3?'The curve resets at sector entry. The cards use the game’s timing data.':'Switch metrics to inspect the same section.'):
+        show?'Select a sector to zoom in. Select Full lap to see the entire circuit.':'Laps are aligned by distance. A positive delta means B is slower.'}</p>
+    </>:<p>Waiting for a complete, valid lap. The chart appears once the lap time is confirmed.</p>}
+    <div className="scroll"><table><thead><tr><th>Lap</th><th>Time</th><th>Compound</th><th>Analysis</th></tr></thead>
+      <tbody>{rows.map(l=><tr key={l.n}><td>{l.n}</td><td>{clock(l.ms||undefined)}</td><td>{l.tyre}</td><td>{l.issue||'Ready'}</td></tr>)}</tbody>
     </table></div>
   </article>
 }

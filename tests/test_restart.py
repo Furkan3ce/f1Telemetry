@@ -1,4 +1,4 @@
-"""Oyuncu kötü bir denemeyi bıraktığında yeni turun temiz başladığını doğrula."""
+"""Verify a clean restart after a driver abandons a lap."""
 
 import unittest
 
@@ -50,7 +50,7 @@ class RestartTest(unittest.TestCase):
     def test_flashback_to_line(self):
         self.first_attempt()
         self.send(event(201, 100, "FLBK", Flashback(161, 80)))
-        # Gecikmiş tur ve gaz paketi önceki denemeye ait.
+        # The delayed lap and throttle packets belong to the previous attempt.
         for raw in self.groups[195]:
             self.send(raw)
         self.assertIsNone(self.state.sample)
@@ -64,7 +64,7 @@ class RestartTest(unittest.TestCase):
                 packet = decode(raw)
                 packet.m_header.m_overallFrameIdentifier += 25
                 self.send(bytes(packet))
-        self.assertEqual(self.run.laps[2].issue(3500), "Geri sarma")
+        self.assertEqual(self.run.laps[2].issue(3500), "Mid-lap rewind")
         self.assertEqual(self.state.partial_lap, 2)
         self.assertFalse(self.run.laps[1].issue(3500))
 

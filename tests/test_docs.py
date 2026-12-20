@@ -1,4 +1,4 @@
-"""Sürüme bağlı kılavuz bilgilerini çalışan proje ile karşılaştır."""
+"""Check the documentation against the current application."""
 
 import ctypes as ct
 from importlib.util import find_spec
@@ -52,8 +52,10 @@ class DocumentationTest(unittest.TestCase):
         dispatch = read("Panel.cmd").split("choice /C ", 1)[1].split("exit /b", 1)[0]
         menu = re.findall(r"^if errorlevel (\d+) goto (\w+)$", dispatch, re.M)
         rows = dict(re.findall(r"^\| (\d+) \| ([^|]+?) \|", guide, re.M))
-        labels = {"game": "Canlı oyun", "demo": "Demo", "restart": "Restart demo", "check": "Testler"}
-        self.assertEqual(rows, {key: labels[mode] for key, mode in menu})
+        labels = dict(re.findall(r"^echo +(\d+) +(.+?)(?: +- .*)?$", read("Panel.cmd"), re.M))
+        modes = {"game": "Live game", "demo": "Demo", "restart": "Restart demo", "check": "Run tests"}
+        self.assertEqual(labels, {key: modes[mode] for key, mode in menu})
+        self.assertEqual(rows, labels)
         tabs = re.search(r"const tabs\s*=\s*\[(.*?)\]", read("web/src/main.tsx"), re.S)
         self.assertIsNotNone(tabs)
         for tab in re.findall(r"""['"]([^'"]+)['"]""", tabs[1]):
@@ -66,14 +68,28 @@ class DocumentationTest(unittest.TestCase):
         for ms in LAPS:
             self.assertIn(lap_time(ms), guide)
         self.assertIn(f"{(LAPS[1] - LAPS[0]) / 1000:+.3f} s", guide)
-        for label in ("Sektörler", "Tüm tur", "S1", "S2", "S3"):
+        for label in ("Sectors", "Full lap", "S1", "S2", "S3"):
             self.assertIn(f"**{label}**", guide)
         from terminal_view import TRACKS
         rows = re.findall(r"\| (\d+) \| ([^|\n]+) (?=\|)", read(DOCS / "12-sektorler.md"))
         self.assertEqual({int(key): name for key, name in rows}, TRACKS)
 
+    def test_packaged_interface(self):
+        source = read("web/index.html")
+        page = read("web/dist/index.html")
+        for html in (source, page, read("report_template.html"), read("ornekler/Ornek-Rapor.html")):
+            self.assertIn('<html lang="en">', html)
+        bundle = re.search(r'src="/(assets/[^"]+\.js)"', page)
+        self.assertIsNotNone(bundle)
+        script = read("web/dist/" + bundle[1])
+        guide = read("KULLANIM.md")
+        for label in ("Live dashboard", "Lap analysis", "Tyre sets", "Record", "Stop",
+                      "Restart playback", "Sectors", "Full lap", "Time delta", "Throttle"):
+            self.assertIn(label, script)
+            self.assertIn(f"**{label}**", guide)
+
     def test_documented_options(self):
-        # Belgelerdeki komutları çalıştırma. Yalnızca proje araçlarının yardım metnini oku.
+        # Read CLI help without executing commands from the documentation.
         switches = set(re.findall(r'"(--[\w-]+)" goto', read("Panel.cmd")))
         documented = set(re.findall(r'Panel\.cmd (--[\w-]+)', read(DOCS / "TERMINAL.md")))
         self.assertEqual(documented, switches)
@@ -98,14 +114,15 @@ class DocumentationTest(unittest.TestCase):
         self.assertCountEqual([c for c, _ in codes], EVENTS)
         for code, text in codes:
             record = EVENTS[code][1]
-            self.assertIn(record.__name__ if record else "Ek alan yok", text)
+            self.assertIn(record.__name__ if record else "No extra fields", text)
 
-        tables = dict(re.findall(r"^## (\w+)\n\n(\d+ bayt\n.*?)(?=^## |\Z)", page, re.M | re.S))
+        tables = dict(re.findall(r"^## (\w+)\n\n(\d+ bytes?\n.*?)(?=^## |\Z)", page, re.M | re.S))
         structs = {s.__name__: s for s in layouts.Record.__subclasses__()}
         self.assertEqual(set(tables), set(structs))
         for name, struct in structs.items():
             with self.subTest(structure=name):
-                self.assertTrue(tables[name].startswith(f"{ct.sizeof(struct)} bayt\n"))
+                size = ct.sizeof(struct)
+                self.assertTrue(tables[name].startswith(f"{size} {'byte' if size == 1 else 'bytes'}\n"))
                 rows = re.findall(r"^\| (\d+) \| (\d+) \| `(\w+)` \| `([\w\[\]]+)` \|$",
                                   tables[name], re.M)
                 expected = []

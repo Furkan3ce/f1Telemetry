@@ -1,4 +1,4 @@
-"""F1 25'in 2025 paketlerini doğrula, oku ve alan adlarıyla dışarı aktar."""
+"""Validate, decode and export F1 25 UDP packets in the 2025 format with named fields."""
 
 import ctypes as ct
 import math
@@ -22,7 +22,7 @@ class PacketSpec(NamedTuple):
     size: int
 
 
-# Boyutlar EA v3 tablosundan gelir. Yerleşim hatalarını uygulama açılırken yakala.
+# Check layouts against the EA v3 size table at startup.
 PACKETS = {
     0: PacketSpec("Motion", wire.PacketMotionData, 1349),
     1: PacketSpec("Session", wire.PacketSessionData, 753),
@@ -43,62 +43,62 @@ PACKETS = {
 }
 for spec in PACKETS.values():
     if ct.sizeof(spec.layout) != spec.size:
-        raise RuntimeError(f"{spec.name} alanları {spec.size} bayt olmalı.")
+        raise RuntimeError(f"{spec.name} must occupy {spec.size} bytes.")
 
-# Olayın son 12 baytı aynı konumu paylaşan farklı yapılardan birini taşır.
+# The final 12 bytes hold one of the event structures at a shared offset.
 EVENTS = {
-    "SSTA": ("Seans başladı", None),
-    "SEND": ("Seans bitti", None),
-    "FTLP": ("En hızlı tur", wire.FastestLap),
-    "RTMT": ("Yarış dışı", wire.Retirement),
-    "DRSE": ("DRS etkin", None),
-    "DRSD": ("DRS devre dışı", wire.DRSDisabled),
-    "TMPT": ("Takım arkadaşı pitte", wire.TeamMateInPits),
-    "CHQF": ("Damalı bayrak", None),
-    "RCWN": ("Yarış galibi", wire.RaceWinner),
-    "PENA": ("Ceza", wire.Penalty),
-    "SPTP": ("Hız ölçümü", wire.SpeedTrap),
-    "STLG": ("Start ışıkları", wire.StartLights),
-    "LGOT": ("Işıklar söndü", None),
-    "DTSV": ("Pit geçiş cezası tamamlandı", wire.DriveThroughPenaltyServed),
-    "SGSV": ("Dur-kalk cezası tamamlandı", wire.StopGoPenaltyServed),
-    "FLBK": ("Zaman geri alındı", wire.Flashback),
-    "BUTN": ("Tuş durumu", wire.Buttons),
-    "RDFL": ("Kırmızı bayrak", None),
-    "OVTK": ("Geçiş", wire.Overtake),
-    "SCAR": ("Güvenlik aracı", wire.SafetyCar),
-    "COLL": ("Temas", wire.Collision),
+    "SSTA": ("Session started", None),
+    "SEND": ("Session ended", None),
+    "FTLP": ("Fastest lap", wire.FastestLap),
+    "RTMT": ("Retirement", wire.Retirement),
+    "DRSE": ("DRS enabled", None),
+    "DRSD": ("DRS disabled", wire.DRSDisabled),
+    "TMPT": ("Teammate in pits", wire.TeamMateInPits),
+    "CHQF": ("Chequered flag", None),
+    "RCWN": ("Race winner", wire.RaceWinner),
+    "PENA": ("Penalty", wire.Penalty),
+    "SPTP": ("Speed trap", wire.SpeedTrap),
+    "STLG": ("Start lights", wire.StartLights),
+    "LGOT": ("Lights out", None),
+    "DTSV": ("Drive-through penalty served", wire.DriveThroughPenaltyServed),
+    "SGSV": ("Stop-go penalty served", wire.StopGoPenaltyServed),
+    "FLBK": ("Flashback", wire.Flashback),
+    "BUTN": ("Button state", wire.Buttons),
+    "RDFL": ("Red flag", None),
+    "OVTK": ("Overtake", wire.Overtake),
+    "SCAR": ("Safety car", wire.SafetyCar),
+    "COLL": ("Collision", wire.Collision),
 }
 
 
 def decode(data: bytes) -> wire.Record:
     if len(data) < HEADER_SIZE:
-        raise ValueError(f"Kısa başlık ({len(data)} bayt).")
+        raise ValueError(f"Truncated header ({len(data)} bytes).")
     header = wire.PacketHeader.from_buffer_copy(data)
     if header.m_packetFormat != PACKET_FORMAT:
-        raise ValueError(f"Format {header.m_packetFormat} geldi. Oyunda UDP Format = 2025 seç.")
+        raise ValueError(f"Received format {header.m_packetFormat}. Set UDP Format to 2025 in the game.")
     spec = PACKETS.get(header.m_packetId)
     if spec is None:
-        raise ValueError(f"Bilinmeyen paket ID {header.m_packetId}.")
+        raise ValueError(f"Unknown packet ID {header.m_packetId}.")
     if header.m_packetVersion != 1 or len(data) != spec.size:
-        raise ValueError(f"{spec.name} v{header.m_packetVersion}, {len(data)} bayt. "
-                         f"Beklenen v1, {spec.size} bayt.")
+        raise ValueError(f"{spec.name} v{header.m_packetVersion}, {len(data)} bytes. "
+                         f"Expected v1, {spec.size} bytes.")
     if not math.isfinite(header.m_sessionTime):
-        raise ValueError("Seans zamanı geçersiz.")
+        raise ValueError("Invalid session time.")
     return spec.layout.from_buffer_copy(data)
 
 
 def event_details(packet: wire.PacketEventData) -> tuple[str, str, dict]:
     code = packet.m_eventStringCode.decode("ascii", "replace")
     if code not in EVENTS:
-        return code, "Bilinmeyen olay", {"rawHex": bytes(packet.m_eventDetails).hex()}
+        return code, "Unknown event", {"rawHex": bytes(packet.m_eventDetails).hex()}
     label, layout = EVENTS[code]
     details = as_data(layout.from_buffer_copy(packet.m_eventDetails)) if layout else {}
     return code, label, details
 
 
 def as_data(value):
-    """Sabit dizileri, iç içe kayıtları ve UTF-8 adları JSON değerlerine dönüştür."""
+    """Convert fixed arrays, nested records and UTF-8 names to JSON values."""
     if isinstance(value, wire.PacketEventData):
         code, label, details = event_details(value)
         return {"m_header": as_data(value.m_header), "m_eventStringCode": code,
@@ -141,12 +141,12 @@ class PlayerTelemetry(NamedTuple):
 def player_sample(packet: wire.PacketCarTelemetryData) -> PlayerTelemetry:
     index = packet.m_header.m_playerCarIndex
     if index >= CAR_COUNT:
-        raise ValueError(f"Oyuncu aracı bulunamadı (indeks {index}).")
+        raise ValueError(f"Player car not found (index {index}).")
     car = packet.m_carTelemetryData[index]
     if not 0 <= car.m_throttle <= 1 or not -1 <= car.m_gear <= 8:
-        raise ValueError("Geçersiz gaz veya vites değeri alındı.")
+        raise ValueError("Invalid throttle or gear value.")
     if not -1 <= car.m_steer <= 1 or not 0 <= car.m_brake <= 1 or car.m_drs not in (0, 1):
-        raise ValueError("Geçersiz direksiyon, fren veya DRS değeri alındı.")
+        raise ValueError("Invalid steering, brake or DRS value.")
     return PlayerTelemetry(
         car.m_speed, car.m_throttle, car.m_gear, car.m_steer, car.m_brake,
         car.m_engineRPM, bool(car.m_drs),
@@ -156,7 +156,7 @@ def player_sample(packet: wire.PacketCarTelemetryData) -> PlayerTelemetry:
 
 
 def read_player_telemetry(data: bytes) -> PlayerTelemetry | None:
-    """Ders 2 ve 3'te kullanılan tek araç okuyucusu."""
+    """Read one car as shown in lessons 2 and 3."""
     if len(data) < HEADER_SIZE or data[6] != CAR_TELEMETRY_ID:
         return None
     return player_sample(decode(data))

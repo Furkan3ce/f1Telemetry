@@ -20,5 +20,5 @@ export function clock(ms?:number, short=false) {
   const seconds = ((ms%60000)/1000).toFixed(3).padStart(6,'0')
   return short && ms<60000 ? seconds : Math.floor(ms/60000)+':'+seconds
 }
-export const names = ['Ön sol','Ön sağ','Arka sol','Arka sağ']
+export const names = ['Front left','Front right','Rear left','Rear right']
 export const tyreColor = (tyre?:string) => ({Soft:'#ff5d63',Medium:'#ffd34e',Hard:'#edf1f3',Inter:'#58df91',Wet:'#5eb7ff'}[tyre||''] || '#9fa9b7')

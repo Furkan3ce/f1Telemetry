@@ -23,14 +23,7 @@ const farkSaniye = (tB - tahminA) / 1000
 
 ## Arayüz kodunu değiştirdiğinde
 
-Hazır paneli kullanmak için derleme gerekmez. Arayüzü geliştirmek istersen Node.js 22 ve npm ile proje klasöründe PowerShell aç. İlk kurulumda veya kilit dosyası değiştiğinde `npm.cmd ci` çalıştır. Daha sonraki kod değişikliklerinde derleme yeterlidir.
-
-```powershell
-Set-Location web
-npm.cmd ci
-npm.cmd run build
-Set-Location ..
-```
+Hazır paneli kullanmak için derleme gerekmez. Arayüzü geliştirmek istersen Node.js 22 ve npm ile [derleme adımlarını](TERMINAL.md#build) uygula. İlk kurulumda veya kilit dosyası değiştiğinde bağımlılıkları kur. Daha sonraki kod değişikliklerinde derleme yeterlidir.
 
 Derleme TypeScript denetiminden sonra `web/dist` klasörünü yeniler. FastAPI bu klasörü sunar. Panel açıksa tarayıcıyı yenile. Kapalıysa [Panel.cmd](../Panel.cmd) ile demoyu aç.
 

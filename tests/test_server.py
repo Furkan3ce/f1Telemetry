@@ -1,4 +1,4 @@
-"""İsteğe bağlı panel testi. Geçici UDP/HTTP portları ve geçici kayıt kullanır."""
+"""Optional dashboard test with temporary UDP and HTTP ports and a temporary recording."""
 
 from argparse import Namespace
 from contextlib import contextmanager
@@ -35,7 +35,7 @@ def wait_for(ws, condition):
 
 
 @unittest.skipUnless(all(find_spec(p) for p in ("fastapi", "uvicorn", "websockets")),
-                     "Panel bağımlılıkları için requirements.txt kur")
+                     "Install the dashboard dependencies from requirements.txt")
 class ServerTest(unittest.TestCase):
     @contextmanager
     def serve(self, tmp, replay=None):
@@ -83,6 +83,7 @@ class ServerTest(unittest.TestCase):
                 self.assertEqual(error.exception.code, 403)
                 self.command("record")
                 file = Path(tmp) / "recordings" / wait_for(ws, lambda d: d["recording"])["filename"]
+                self.assertRegex(file.name, r"^session-\d{8}-\d{6}-\d{6}\.pwl$")
                 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
                     for tick, packets in enumerate(restart_groups()):
                         for raw in packets:

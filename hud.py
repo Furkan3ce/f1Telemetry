@@ -1,4 +1,4 @@
-"""Pitwall yerel HUD. Oyun, yerleşik demo veya PWL dosyası."""
+"""Run the local Pitwall dashboard with live game data, the built-in demo or a PWL recording."""
 
 import argparse
 import asyncio
@@ -94,7 +94,7 @@ class Feed:
             return
         directory = ROOT / "recordings"
         directory.mkdir(exist_ok=True)
-        path = directory / datetime.now().strftime("seans-%Y%m%d-%H%M%S-%f.pwl")
+        path = directory / datetime.now().strftime("session-%Y%m%d-%H%M%S-%f.pwl")
         stream = path.open("xb")
         try:
             capture.start_recording(stream, False)
@@ -121,7 +121,7 @@ class Feed:
                 try:
                     capture.write_packet(self.recording, time.monotonic_ns() - self.record_start, raw)
                 except OSError as exc:
-                    self.error = f"Kayıt durdu · {exc}"
+                    self.error = f"Recording stopped · {exc}"
                     try:
                         self.toggle_recording()
                     except OSError:
@@ -218,11 +218,11 @@ if __name__ == "__main__":
     source.add_argument("--replay", type=Path)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--http", type=int, default=8765)
-    parser.add_argument("--open", action="store_true", help="Tarayıcıda aç")
+    parser.add_argument("--open", action="store_true", help="Open in the browser")
     options = parser.parse_args()
     if not all(1 <= n <= 65535 for n in (options.port, options.http)):
-        parser.error("Port 1 ile 65535 arasında olmalı.")
+        parser.error("Port must be between 1 and 65535.")
     if options.replay and not options.replay.is_file():
-        parser.error("PWL dosyası bulunamadı.")
-    print(f"Pitwall · http://{HOST}:{options.http} · Çıkış Ctrl+C", flush=True)
+        parser.error("PWL file not found.")
+    print(f"Pitwall · http://{HOST}:{options.http} · Press Ctrl+C to exit", flush=True)
     uvicorn.run(create_app(options), host=HOST, port=options.http, access_log=False, log_level="warning")

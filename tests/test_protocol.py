@@ -1,4 +1,4 @@
-"""EA UDP 2025 alanlarını, üretim kodundan bağımsız sabit baytlarla kontrol et."""
+"""Verify EA UDP 2025 fields using fixed bytes independent of the decoder."""
 
 import json
 import struct
@@ -20,7 +20,7 @@ def raw(kind, player=3, session=100, frame=10):
 
 class ProtocolTest(unittest.TestCase):
     def test_all_layouts(self):
-        # ID, mutlak bayt konumu, tür, değer, beklenen alan yolu.
+        # ID, absolute byte offset, type, value, expected field path.
         examples = [
             (0, 29 + 21 * 60 + 12, "f", -11.5, ["m_carMotionData", 21, "m_worldVelocityX"]),
             (1, 749, "f", 3225.5, ["m_sector3LapDistanceStart"]),
@@ -126,7 +126,7 @@ class ProtocolTest(unittest.TestCase):
         table = " ".join(tyre_inventory(state.get(12, 0)))
         self.assertIn("Medium C3", table)
         self.assertIn("-360", table)
-        self.assertIn("Takılı", table)
+        self.assertIn("Fitted", table)
         event = raw(3)
         event[29:33] = b"FLBK"
         state.accept(decode(event), 0.1)

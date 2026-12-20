@@ -1,6 +1,6 @@
 # Ders 4 · Paketleri ve olay kodlarını ayırt et
 
-Pitwall 16 paket türünü ve 21 olay kodunu tanır. **Canlı panel** seçili ölçümleri gösterir. Bir paketin tüm alanlarını incelemek için [alan dizinini](ALANLAR.md) ve [paket inceleme komutunu](TERMINAL.md#paket) kullan.
+Pitwall 16 paket türünü ve 21 olay kodunu tanır. **Live dashboard** seçili ölçümleri gösterir. Bir paketin tüm alanlarını incelemek için [alan dizinini](ALANLAR.md) ve [paket inceleme komutunu](TERMINAL.md#paket) kullan.
 
 ## Türden yapıya
 

@@ -1,6 +1,6 @@
 # Ders 2 · Kendi aracının hızını, vitesini ve gazını bul
 
-**Canlı panel → Araç verileri** bölümünde gördüğün hız tek bir araca aittir. ID 6 paketi ise 22 araç kaydı içerir. Oyuncuyu başlıktaki `m_playerCarIndex` alanı belirler.
+**Live dashboard → Car telemetry** bölümünde gördüğün hız tek bir araca aittir. ID 6 paketi ise 22 araç kaydı içerir. Oyuncuyu başlıktaki `m_playerCarIndex` alanı belirler.
 
 ## Doğru araca git
 

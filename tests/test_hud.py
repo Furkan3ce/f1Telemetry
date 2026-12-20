@@ -1,4 +1,4 @@
-"""HUD görüntüsü, veri eskimesi ve restart içeren PWL dosyası."""
+"""Test dashboard snapshots, stale data and a PWL recording with a restart."""
 
 import json
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""İkinci turu yarıda bırakıp çizgiye dönen, tekrar oynatılabilir test akışı."""
+"""Generate a replay that abandons lap two and returns to the start line."""
 
 import argparse
 from pathlib import Path
@@ -19,7 +19,7 @@ def restart_groups():
                 packet.m_lapData[PLAYER].m_currentLapInvalid = 1
             attempt.append(bytes(packet))
         yield attempt
-    # İlk denemeye ait bir kare geç geliyor. Yeni turda kullanılmamalı.
+    # A late frame from the first attempt must stay out of the new lap.
     yield [event(241, 120, "FLBK", Flashback(161, 80)), *groups[195]]
     for group in groups[161:]:
         retry = []

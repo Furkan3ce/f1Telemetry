@@ -1,67 +1,67 @@
-# Pitwall Live · F1 25 UDP 2025 alan dizini
+# Pitwall Live · F1 25 UDP 2025 field reference
 
-[Paketleri inceleme](TERMINAL.md#paket) · [Olaylar dersi](04-paketler.md) · [Kullanım kılavuzu](../KULLANIM.md)
+[Inspect packets](TERMINAL.md#packets) · [Events lesson in Turkish](04-paketler.md) · [User guide](../KULLANIM.md)
 
-Tablolar `layouts.py` içindeki türleri gösterir. Her başlangıç değeri kendi yapısının sıfırıncı baytına göredir. Çok boyutlu dizilerde önce dış indeks yazılır. `u` işaretsiz, `i` işaretli tam sayıdır. `f32` ve `f64` kayan noktalı sayılardır. Sayısal son ekler bit sayısıdır. `char[32]` UTF-8 isim alanıdır. Tüm sayılar küçük uçludur.
+The tables follow [layouts.py](../layouts.py). Each offset starts at byte zero of its containing structure. For multidimensional arrays, the outer index comes first. The prefixes `u` and `i` denote unsigned and signed integers. `f32` and `f64` are floating-point types. Numeric suffixes give the width in bits. A `char[32]` name holds up to 32 bytes of UTF-8 data. All numbers use little-endian byte order.
 
-| ID | Yapı | Bayt | İçerik |
+| ID | Structure | Bytes | Contents |
 |---:|---|---:|---|
-| 0 | [PacketMotionData](#packetmotiondata) | 1349 | Hareket, konum, G kuvveti |
-| 1 | [PacketSessionData](#packetsessiondata) | 753 | Pist, hava, kurallar ve seans |
-| 2 | [PacketLapData](#packetlapdata) | 1285 | Tur, sektör, sıra ve pit |
-| 3 | [PacketEventData](#packeteventdata) | 45 | Olay kodu ve ayrıntılar |
-| 4 | [PacketParticipantsData](#packetparticipantsdata) | 1284 | Pilotlar, isimler ve renkler |
-| 5 | [PacketCarSetupData](#packetcarsetupdata) | 1133 | Araç ayarları |
-| 6 | [PacketCarTelemetryData](#packetcartelemetrydata) | 1352 | Pedallar, motor, lastik, fren ve DRS |
-| 7 | [PacketCarStatusData](#packetcarstatusdata) | 1239 | Yakıt, ERS ve hamur |
-| 8 | [PacketFinalClassificationData](#packetfinalclassificationdata) | 1042 | Yarış sonucu ve stintler |
-| 9 | [PacketLobbyInfoData](#packetlobbyinfodata) | 954 | Lobi oyuncuları |
-| 10 | [PacketCarDamageData](#packetcardamagedata) | 1041 | Aşınma, hasar ve arızalar |
-| 11 | [PacketSessionHistoryData](#packetsessionhistorydata) | 1460 | Tur geçmişi ve sektörler |
-| 12 | [PacketTyreSetsData](#packettyresetsdata) | 231 | Takılı ve kullanılabilir setler |
-| 13 | [PacketMotionExData](#packetmotionexdata) | 273 | Süspansiyon, kayma ve kuvvetler |
-| 14 | [PacketTimeTrialData](#packettimetrialdata) | 101 | Zaman denemesi, en iyi ve rakip tur |
-| 15 | [PacketLapPositionsData](#packetlappositionsdata) | 1131 | Tur bazında araç sıraları |
+| 0 | [PacketMotionData](#packetmotiondata) | 1349 | Motion, position and g-forces |
+| 1 | [PacketSessionData](#packetsessiondata) | 753 | Track, weather, rules and session settings |
+| 2 | [PacketLapData](#packetlapdata) | 1285 | Lap, sector, position and pit status |
+| 3 | [PacketEventData](#packeteventdata) | 45 | Event code and details |
+| 4 | [PacketParticipantsData](#packetparticipantsdata) | 1284 | Drivers, names and colours |
+| 5 | [PacketCarSetupData](#packetcarsetupdata) | 1133 | Car setup |
+| 6 | [PacketCarTelemetryData](#packetcartelemetrydata) | 1352 | Pedals, engine, tyres, brakes and DRS |
+| 7 | [PacketCarStatusData](#packetcarstatusdata) | 1239 | Fuel, ERS and tyre compounds |
+| 8 | [PacketFinalClassificationData](#packetfinalclassificationdata) | 1042 | Race results and stints |
+| 9 | [PacketLobbyInfoData](#packetlobbyinfodata) | 954 | Lobby players |
+| 10 | [PacketCarDamageData](#packetcardamagedata) | 1041 | Wear, damage and faults |
+| 11 | [PacketSessionHistoryData](#packetsessionhistorydata) | 1460 | Lap history and sector times |
+| 12 | [PacketTyreSetsData](#packettyresetsdata) | 231 | Fitted and available tyre sets |
+| 13 | [PacketMotionExData](#packetmotionexdata) | 273 | Suspension, slip and forces |
+| 14 | [PacketTimeTrialData](#packettimetrialdata) | 101 | Time Trial, personal best and rival laps |
+| 15 | [PacketLapPositionsData](#packetlappositionsdata) | 1131 | Car positions by lap |
 
-Tablodaki ID’yi [tek paket sorgusunda](TERMINAL.md#paket) kullanabilirsin. Örneğin ID 6 hız, gaz ve fren alanlarını taşır. Bir kaydın tamamını açmak için [JSONL dışa aktarma](TERMINAL.md#rapor) adımlarını izle.
+Use the ID column to [inspect a single packet](TERMINAL.md#packets). For example, ID 6 carries speed, throttle and brake inputs. To inspect an entire recording, [export it as JSONL](TERMINAL.md#export).
 
-[Sektör karşılaştırmasında](12-sektorler.md) pist sınırları [PacketSessionData](#packetsessiondata), canlı geçişler [LapData](#lapdata), doğrulanmış süreler [LapHistoryData](#laphistorydata) yapısından okunur.
+For [sector comparisons](../KULLANIM.md#sectors), Pitwall reads track boundaries from [PacketSessionData](#packetsessiondata), live crossings from [LapData](#lapdata) and confirmed splits from [LapHistoryData](#laphistorydata). The [track ID table and worked example](12-sektorler.md) are in Turkish.
 
-## Olay kodları
+## Event codes
 
-ID 3 paketinin ayrıntı alanı 12 bayttır. Kullanılan bayt sayısı olay koduna bağlıdır. Örneğin `SGSV` ilk beş baytı kullanır.
+Packet ID 3 reserves 12 bytes for event details. The event code determines how many bytes to read. For example, `SGSV` uses the first five.
 
-| Olay | Ayrıntı yapısı |
+| Event | Detail structure |
 |---|---|
-| SSTA | Ek alan yok |
-| SEND | Ek alan yok |
+| SSTA | No extra fields |
+| SEND | No extra fields |
 | FTLP | [FastestLap](#fastestlap) |
 | RTMT | [Retirement](#retirement) |
-| DRSE | Ek alan yok |
+| DRSE | No extra fields |
 | DRSD | [DRSDisabled](#drsdisabled) |
 | TMPT | [TeamMateInPits](#teammateinpits) |
-| CHQF | Ek alan yok |
+| CHQF | No extra fields |
 | RCWN | [RaceWinner](#racewinner) |
 | PENA | [Penalty](#penalty) |
 | SPTP | [SpeedTrap](#speedtrap) |
 | STLG | [StartLights](#startlights) |
-| LGOT | Ek alan yok |
+| LGOT | No extra fields |
 | DTSV | [DriveThroughPenaltyServed](#drivethroughpenaltyserved) |
 | SGSV | [StopGoPenaltyServed](#stopgopenaltyserved) |
 | FLBK | [Flashback](#flashback) |
 | BUTN | [Buttons](#buttons) |
-| RDFL | Ek alan yok |
+| RDFL | No extra fields |
 | OVTK | [Overtake](#overtake) |
 | SCAR | [SafetyCar](#safetycar) |
 | COLL | [Collision](#collision) |
 
-Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belgesine](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/4/Data%20Output%20from%20F1%2025%20v3.pdf) bak. Alan isimleri [EA TXT tablosuna](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/5/F1%2025%20Telemetry%20Output%20Structures.txt) göre yazılmıştır. JSON’da `m_eventStringCode` metin, `m_eventDetails` seçili olay nesnesi, `packetName` ve `eventName` açıklayıcı adlardır.
+For units, bit flags, track IDs, driver IDs and rule codes, see the [EA v3 specification](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/4/Data%20Output%20from%20F1%2025%20v3.pdf). Field names follow [EA’s structure definitions](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/5/F1%2025%20Telemetry%20Output%20Structures.txt). In JSON, `m_eventStringCode` is a string and `m_eventDetails` contains the decoded event object. `packetName` and `eventName` provide readable labels.
 
 ## PacketHeader
 
-29 bayt
+29 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 2 | `m_packetFormat` | `u16` |
 | 2 | 1 | `m_gameYear` | `u8` |
@@ -78,9 +78,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## CarMotionData
 
-60 bayt
+60 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 4 | `m_worldPositionX` | `f32` |
 | 4 | 4 | `m_worldPositionY` | `f32` |
@@ -103,27 +103,27 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketMotionData
 
-1349 bayt
+1349 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1320 | `m_carMotionData` | `CarMotionData[22]` |
 
 ## MarshalZone
 
-5 bayt
+5 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 4 | `m_zoneStart` | `f32` |
 | 4 | 1 | `m_zoneFlag` | `i8` |
 
 ## WeatherForecastSample
 
-8 bayt
+8 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_sessionType` | `u8` |
 | 1 | 1 | `m_timeOffset` | `u8` |
@@ -136,9 +136,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketSessionData
 
-753 bayt
+753 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_weather` | `u8` |
@@ -221,9 +221,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## LapData
 
-57 bayt
+57 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 4 | `m_lastLapTimeInMS` | `u32` |
 | 4 | 4 | `m_currentLapTimeInMS` | `u32` |
@@ -261,9 +261,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketLapData
 
-1285 bayt
+1285 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1254 | `m_lapData` | `LapData[22]` |
@@ -272,9 +272,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketEventData
 
-45 bayt
+45 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 4 | `m_eventStringCode` | `char[4]` |
@@ -282,9 +282,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## LiveryColour
 
-3 bayt
+3 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `red` | `u8` |
 | 1 | 1 | `green` | `u8` |
@@ -292,9 +292,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## ParticipantData
 
-57 bayt
+57 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_aiControlled` | `u8` |
 | 1 | 1 | `m_driverId` | `u8` |
@@ -313,9 +313,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketParticipantsData
 
-1284 bayt
+1284 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_numActiveCars` | `u8` |
@@ -323,9 +323,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## CarSetupData
 
-50 bayt
+50 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_frontWing` | `u8` |
 | 1 | 1 | `m_rearWing` | `u8` |
@@ -353,9 +353,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketCarSetupData
 
-1133 bayt
+1133 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1100 | `m_carSetupData` | `CarSetupData[22]` |
@@ -363,9 +363,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## CarTelemetryData
 
-60 bayt
+60 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 2 | `m_speed` | `u16` |
 | 2 | 4 | `m_throttle` | `f32` |
@@ -386,9 +386,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketCarTelemetryData
 
-1352 bayt
+1352 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1320 | `m_carTelemetryData` | `CarTelemetryData[22]` |
@@ -398,9 +398,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## CarStatusData
 
-55 bayt
+55 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_tractionControl` | `u8` |
 | 1 | 1 | `m_antiLockBrakes` | `u8` |
@@ -430,18 +430,18 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketCarStatusData
 
-1239 bayt
+1239 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1210 | `m_carStatusData` | `CarStatusData[22]` |
 
 ## FinalClassificationData
 
-46 bayt
+46 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_position` | `u8` |
 | 1 | 1 | `m_numLaps` | `u8` |
@@ -461,9 +461,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketFinalClassificationData
 
-1042 bayt
+1042 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_numCars` | `u8` |
@@ -471,9 +471,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## LobbyInfoData
 
-42 bayt
+42 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_aiControlled` | `u8` |
 | 1 | 1 | `m_teamId` | `u8` |
@@ -488,9 +488,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketLobbyInfoData
 
-954 bayt
+954 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_numPlayers` | `u8` |
@@ -498,9 +498,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## CarDamageData
 
-46 bayt
+46 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 16 | `m_tyresWear` | `f32[4]` |
 | 16 | 4 | `m_tyresDamage` | `u8[4]` |
@@ -527,18 +527,18 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketCarDamageData
 
-1041 bayt
+1041 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1012 | `m_carDamageData` | `CarDamageData[22]` |
 
 ## LapHistoryData
 
-14 bayt
+14 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 4 | `m_lapTimeInMS` | `u32` |
 | 4 | 2 | `m_sector1TimeMSPart` | `u16` |
@@ -551,9 +551,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## TyreStintHistoryData
 
-3 bayt
+3 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_endLap` | `u8` |
 | 1 | 1 | `m_tyreActualCompound` | `u8` |
@@ -561,9 +561,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketSessionHistoryData
 
-1460 bayt
+1460 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_carIdx` | `u8` |
@@ -578,9 +578,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## TyreSetData
 
-10 bayt
+10 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_actualTyreCompound` | `u8` |
 | 1 | 1 | `m_visualTyreCompound` | `u8` |
@@ -594,9 +594,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketTyreSetsData
 
-231 bayt
+231 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_carIdx` | `u8` |
@@ -605,9 +605,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketMotionExData
 
-273 bayt
+273 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 16 | `m_suspensionPosition` | `f32[4]` |
@@ -641,9 +641,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## TimeTrialDataSet
 
-24 bayt
+24 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `m_carIdx` | `u8` |
 | 1 | 1 | `m_teamId` | `u8` |
@@ -660,9 +660,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketTimeTrialData
 
-101 bayt
+101 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 24 | `m_playerSessionBestDataSet` | `TimeTrialDataSet` |
@@ -671,9 +671,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## PacketLapPositionsData
 
-1131 bayt
+1131 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 29 | `m_header` | `PacketHeader` |
 | 29 | 1 | `m_numLaps` | `u8` |
@@ -682,51 +682,51 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## FastestLap
 
-5 bayt
+5 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 | 1 | 4 | `lapTime` | `f32` |
 
 ## Retirement
 
-2 bayt
+2 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 | 1 | 1 | `reason` | `u8` |
 
 ## DRSDisabled
 
-1 bayt
+1 byte
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `reason` | `u8` |
 
 ## TeamMateInPits
 
-1 bayt
+1 byte
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 
 ## RaceWinner
 
-1 bayt
+1 byte
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 
 ## Penalty
 
-7 bayt
+7 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `penaltyType` | `u8` |
 | 1 | 1 | `infringementType` | `u8` |
@@ -738,9 +738,9 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## SpeedTrap
 
-12 bayt
+12 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 | 1 | 4 | `speed` | `f32` |
@@ -751,69 +751,69 @@ Birimler, bit bayrakları, pist, sürücü ve kural kodları için [EA v3 belges
 
 ## StartLights
 
-1 bayt
+1 byte
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `numLights` | `u8` |
 
 ## DriveThroughPenaltyServed
 
-1 bayt
+1 byte
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 
 ## StopGoPenaltyServed
 
-5 bayt
+5 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicleIdx` | `u8` |
 | 1 | 4 | `stopTime` | `f32` |
 
 ## Flashback
 
-8 bayt
+8 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 4 | `flashbackFrameIdentifier` | `u32` |
 | 4 | 4 | `flashbackSessionTime` | `f32` |
 
 ## Buttons
 
-4 bayt
+4 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 4 | `buttonStatus` | `u32` |
 
 ## Overtake
 
-2 bayt
+2 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `overtakingVehicleIdx` | `u8` |
 | 1 | 1 | `beingOvertakenVehicleIdx` | `u8` |
 
 ## SafetyCar
 
-2 bayt
+2 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `safetyCarType` | `u8` |
 | 1 | 1 | `eventType` | `u8` |
 
 ## Collision
 
-2 bayt
+2 bytes
 
-| Başlangıç | Bayt | Alan | Tür |
+| Offset | Bytes | Field | Type |
 |---:|---:|---|---|
 | 0 | 1 | `vehicle1Idx` | `u8` |
 | 1 | 1 | `vehicle2Idx` | `u8` |

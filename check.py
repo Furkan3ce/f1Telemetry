@@ -1,4 +1,4 @@
-"""Yerel testleri bir kez veya kaynak dosyaları her değiştiğinde çalıştır."""
+"""Run local tests once or whenever source files change."""
 
 import argparse
 from pathlib import Path
@@ -18,7 +18,7 @@ def snapshot():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--watch", action="store_true", help="Dosya değişince testleri yenile")
+    parser.add_argument("--watch", action="store_true", help="Rerun tests when files change")
     args = parser.parse_args()
     previous = None
     while True:
@@ -29,7 +29,7 @@ def main():
                                      "discover", "-s", "tests", "-v"], cwd=ROOT)
             if not args.watch:
                 return result.returncode
-            print("Değişiklik bekleniyor. Çıkış Ctrl+C.", flush=True)
+            print("Watching for changes. Press Ctrl+C to exit.", flush=True)
         time.sleep(1)
 
 

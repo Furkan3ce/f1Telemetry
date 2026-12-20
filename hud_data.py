@@ -1,4 +1,4 @@
-"""Tarayıcı için anlık durum, son 20 saniye ve karşılaştırılabilir turlar."""
+"""Prepare live data, a 20-second trace and eligible laps for the browser."""
 
 from collections import deque
 import math
@@ -44,8 +44,8 @@ class Dashboard:
                 return
             self.run.consume(packet, state.action)
             if packet.m_header.m_packetId == 2 and state.player < CAR_COUNT:
-                # Zaman ekseninde yalnız gözlenen geçişleri işaretle. İlk pakette
-                # veya uzun bir kesintiden sonraki ilk ölçümde çizgi uydurma.
+                # Mark observed crossings only. Skip the first sample
+                # at startup and after long gaps in the stream.
                 row = packet.m_lapData[state.player]
                 current = row.m_currentLapNum, row.m_sector + 1
                 if self.last_sector:
@@ -75,7 +75,7 @@ class Dashboard:
         idx = state.player
         if idx is None or idx >= CAR_COUNT:
             return result
-        # Seans sabitleri, veri akışı dursa da tamamlanmış turlar için gereklidir.
+        # Completed laps need session metadata even after the stream stops.
         if self.run.length:
             result.update(track=TRACKS.get(self.run.track), length=self.run.length,
                           boundaries=self.run.boundaries)
@@ -128,7 +128,7 @@ class Dashboard:
     def laps(self, detail=True):
         rows = []
         for n, lap in sorted(self.run.laps.items()):
-            # Canlı yayında her karede bütün noktalardan grafik üretme.
+            # Avoid rebuilding the full chart on every live frame.
             issue = lap.issue(self.run.length) if detail else None
             row = dict(n=n, ms=lap.time_ms, tyre=lap.tyre, issue=issue,
                        valid=not issue if detail else bool(lap.time_ms and not (lap.invalid or lap.pit or lap.rewound)))

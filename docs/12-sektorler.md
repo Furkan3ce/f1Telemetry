@@ -1,6 +1,6 @@
 # Ders 12 · Pistin sektörlerini grafikte göster
 
-**Soru** İkinci turun sonunda 1,600 saniye gerideysen bu süreyi hangi sektörde kaybettin? [Normal demoyu](../KULLANIM.md#demo) bitir, **Tur analizi** sekmesinde **Sektörler** düğmesini aç ve **Zaman farkı** grafiğini seç.
+**Soru** İkinci turun sonunda 1,600 saniye gerideysen bu süreyi hangi sektörde kaybettin? [Normal demoyu](../KULLANIM.md#demo) bitir, **Lap analysis** sekmesinde **Sectors** düğmesini aç ve **Time delta** grafiğini seç.
 
 | Bölüm | A turu | B turu | Yalnız bu bölümde B − A |
 |---|---:|---:|---:|
@@ -18,14 +18,14 @@ Tam tur grafiğinde son sektör boyunca çizgi +1,600 saniyede kalır. İki ara�
 | ID | Yerleşim | ID | Yerleşim | ID | Yerleşim |
 |---:|---|---:|---|---:|---|
 | 0 | Melbourne | 11 | Monza | 26 | Zandvoort |
-| 2 | Şanghay | 12 | Singapur | 27 | Imola |
-| 3 | Bahreyn | 13 | Suzuka | 29 | Cidde |
-| 4 | Barcelona | 14 | Abu Dabi | 30 | Miami |
-| 5 | Monako | 15 | Austin | 31 | Las Vegas |
+| 2 | Shanghai | 12 | Singapore | 27 | Imola |
+| 3 | Bahrain | 13 | Suzuka | 29 | Jeddah |
+| 4 | Barcelona | 14 | Abu Dhabi | 30 | Miami |
+| 5 | Monaco | 15 | Austin | 31 | Las Vegas |
 | 6 | Montreal | 16 | São Paulo | 32 | Lusail |
-| 7 | Silverstone | 17 | Avusturya | 39 | Silverstone (ters) |
-| 9 | Hungaroring | 19 | Meksika | 40 | Avusturya (ters) |
-| 10 | Spa | 20 | Bakü | 41 | Zandvoort (ters) |
+| 7 | Silverstone | 17 | Austria | 39 | Silverstone (Reverse) |
+| 9 | Hungaroring | 19 | Mexico | 40 | Austria (Reverse) |
+| 10 | Spa | 20 | Baku | 41 | Zandvoort (Reverse) |
 
 Bu tablo UDP 2025 biçimini kapsar. [EA’nın UDP sürümleri açıklaması](https://forums.ea.com/blog/f1-games-game-info-hub-en/ea-sports%E2%84%A2-f1%C2%AE25-2026-season-pack-udp-specification/12187347) 2026 Season Pack için ayrı bir paket tanımı sunar.
 
@@ -52,4 +52,4 @@ Tüm turda eğri, aynı mesafede B’nin geçen süresinden A’nın geçen sür
 
 **Deney.** Referans turunu değiştir. S2 farkı −1,600 saniyeye dönmeli. Ardından [restart demosunu](../KULLANIM.md#demo) izle. Geçersiz denemenin izleri temizlendiğinde iki tamamlanmış turun sektörleri normal demoyla aynı olmalı. [Otomatik testler](../tests/test_sectors.py) iki kayıt üzerinde bu sonucu kontrol eder.
 
-[Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md#sektorler)
+[Sonraki ders · Arayüz dili](13-arayuz-dili.md) · [Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md#sektorler)

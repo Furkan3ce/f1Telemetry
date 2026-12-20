@@ -1,4 +1,4 @@
-"""Tam demo, yerel UDP, kayıt, tekrar ve HTML raporunun uçtan uca kontrolleri."""
+"""End-to-end tests for the demo, local UDP, recording, replay and HTML reports."""
 
 from io import BytesIO
 import json
@@ -43,7 +43,7 @@ class LocalFlowTest(unittest.TestCase):
                     sender.sendto(data, address)
             output, _ = listener.communicate(timeout=6)
         self.assertEqual(listener.returncode, 0)
-        self.assertIn("5/16 tür | 5 paket | Reddedilen 1", output)
+        self.assertIn("5/16 types | 5 packets | Rejected 1", output)
 
     def test_demo_capture_replay_export_and_report(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -51,14 +51,14 @@ class LocalFlowTest(unittest.TestCase):
             recording = base / "demo.pwl"
             export = base / "data.jsonl"
             text = run_cli("listen_udp.py", "--demo", "--speed", "0", "--record", recording)
-            self.assertIn("16/16 tür | 1778 paket | Reddedilen 0", text)
-            self.assertIn("Sonuç   P2", text)
+            self.assertIn("16/16 types | 1778 packets | Rejected 0", text)
+            self.assertIn("Result   P2", text)
             original = recording.read_bytes()
             run_cli("listen_udp.py", "--demo", "--record", recording, expected=1)
             self.assertEqual(original, recording.read_bytes())
             text = run_cli("listen_udp.py", "--replay", recording, "--speed", "0",
                            "--export", export, "--compact")
-            self.assertIn("Vites 4 | Gaz %100", text)
+            self.assertIn("Gear 4 | Throttle 100%", text)
             with export.open(encoding="utf-8") as stream:
                 ids = [json.loads(row)["m_header"]["m_packetId"] for row in stream]
             self.assertEqual(set(ids), set(range(16)))
@@ -70,18 +70,21 @@ class LocalFlowTest(unittest.TestCase):
             self.assertEqual(html.count("<svg"), 4)
             self.assertIn("+1.600 s", html)
             self.assertIn("DEMO", html)
+            self.assertIn("Finish gap +1.600 s", html)
+            self.assertIn("Lap summary", html)
+            self.assertIn('for="showSectors">Sectors</label>', html)
             demo, runs, rejected = read_runs(recording)
             self.assertTrue(demo)
             self.assertEqual(rejected, 0)
             run = runs[1234]
             self.assertEqual([len(lap.points) for lap in run.laps.values()], [160, 160])
-            self.assertIn("-1.600 s", render(run, [2, 1], "Pist", "Test", 0))
+            self.assertIn("-1.600 s", render(run, [2, 1], "Track", "Test", 0))
             run.laps[1].pit = True
-            html = render(run, None, "Pist", "Test", 0)
-            self.assertIn("Pit turu", html)
+            html = render(run, None, "Track", "Test", 0)
+            self.assertIn("Pit lap", html)
             self.assertEqual(html.count("<svg"), 3)
             run.laps[2].invalid = True
-            self.assertNotIn("<svg", render(run, None, "Pist", "Test", 0))
+            self.assertNotIn("<svg", render(run, None, "Track", "Test", 0))
 
     def test_incomplete_capture(self):
         buffer = BytesIO()
@@ -111,5 +114,5 @@ class LocalFlowTest(unittest.TestCase):
         from layouts import Flashback
         run.consume(decode(event(26, 12.5, "FLBK", Flashback(10, 5.0))))
         self.assertLess(run.laps[1].points[-1].session_time, 5.0)
-        self.assertEqual(run.laps[1].issue(3500), "Geri sarma")
-        self.assertEqual(Lap(invalid=True).issue(3500), "Geçersiz tur")
+        self.assertEqual(run.laps[1].issue(3500), "Mid-lap rewind")
+        self.assertEqual(Lap(invalid=True).issue(3500), "Invalid lap")

@@ -1,6 +1,6 @@
 # Ders 6 · Sürüşü zamanlamasıyla sakla
 
-[Kaydet ve Durdur](../KULLANIM.md#kayit) düğmeleri bir `.pwl` dosyasına yazmayı başlatır ve bitirir. [Feed.toggle_recording](../hud.py) her başlangıçta `recordings` altında yeni bir dosya açar. Kayıt düğmesi o anda izlediğin seansı sıfırlamaz.
+[Record ve Stop](../KULLANIM.md#kayit) düğmeleri bir `.pwl` dosyasına yazmayı başlatır ve bitirir. [Feed.toggle_recording](../hud.py) her başlangıçta `recordings` altında yeni bir dosya açar. Kayıt düğmesi o anda izlediğin seansı sıfırlamaz.
 
 ## Dosyanın içinde ne var?
 
@@ -19,11 +19,7 @@ Kaynak baytı demo için 1, normal UDP girişi için 0’dır. `<QH` zaman ile u
 
 [demo.pwl](../ornekler/demo.pwl) dosyasını `Panel.cmd` üzerine sürükle. İlk turu 0,5×, ikinciyi 2× hızla izle. Oynatma hızı mesajlar arasındaki beklemeyi değiştirir. Tur sürelerini doğrudan oyun paketinden alırız.
 
-**Deney.** Kendi örnek dosyanı üretmek istersen proje klasöründeki PowerShell’de aşağıdaki komutu çalıştır. Hedef dosya mevcutsa yeni ad seç.
-
-```powershell
-.\.venv\Scripts\python.exe .\listen_udp.py --demo --record deneme.pwl --speed 0
-```
+**Deney.** [Terminal rehberindeki demo kayıt komutuyla](TERMINAL.md#udp) `practice.pwl` dosyasını oluştur. Hedef dosya mevcutsa yeni ad seç. Dosyayı `Panel.cmd` üzerine sürüklediğinde panelin altındaki `PWL · Demo` etiketini kontrol et.
 
 [JSONL dışa aktarma](TERMINAL.md#rapor) her çözülebilen paketi bir satıra yazar. Diziler listelere, sonlu olmayan sayılar `null` değerine dönüşür. 64 bit `m_sessionUID` değerini JavaScript’te kullanırken büyük tam sayıları koruyan bir JSON okuyucusu seç.
 

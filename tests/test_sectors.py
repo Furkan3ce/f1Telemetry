@@ -1,4 +1,4 @@
-"""Pist sınırları, tek sektör süreleri, geçişler ve çevrimdışı karşılaştırma."""
+"""Test sector boundaries, split times, crossings and offline comparisons."""
 
 from pathlib import Path
 import json
@@ -103,4 +103,4 @@ class SectorTest(unittest.TestCase):
             run.laps[2].invalid = True
             html = render(run, None, "Test", "Demo", 0)
             self.assertNotIn('<g class="trackMarks">', html)
-            self.assertIn("Sektör sınırları kayıtta eksik", html)
+            self.assertIn("Sector boundaries in this recording are missing", html)

@@ -1,7 +1,7 @@
-"""F1 25 • UDP 2025, v1. Alan adları EA'nın teknik tablosuyla eşleşir.
+"""F1 25 • UDP 2025, v1. Field names follow EA's specification.
 
 Kaynak: https://forums.ea.com/blog/f1-games-game-info-hub-en/ea-sports%E2%84%A2-f1%C2%AE25-2026-season-pack-udp-specification/12187347
-Dizi kapasitesi sabittir. Geçerli eleman sayısı ayrıca pakette gelir.
+Arrays have fixed capacity. The packet supplies the number of valid entries.
 """
 
 import ctypes as ct

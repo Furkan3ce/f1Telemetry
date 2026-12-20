@@ -15,7 +15,7 @@ Genel kare sayacı ilerlerken tur numarası azalırsa uygulama dönüşün yerin
 | Durum | Uygulamanın kararı |
 |---|---|
 | Tur süresi en fazla 2.500 ms ve mesafe en fazla 200 m | Çizgiye dönüş kabul edilir. O turdan itibaren eski denemeler temizlenir. |
-| Dönüş bu sınırların dışında | Tur ortasına dönüş kabul edilir. Etkilenen tur **Geri sarma** gerekçesiyle karşılaştırma dışında kalır. |
+| Dönüş bu sınırların dışında | Tur ortasına dönüş kabul edilir. Etkilenen tur **Mid-lap rewind** gerekçesiyle karşılaştırma dışında kalır. |
 | Yeni seans kimliği veya kabul edilen `SSTA` olayı | Canlı oturum temizlenir. Ham kayıt korunur. |
 | Tek bir eski kare | Yok sayılır. Genel sayaç da sıfırlanmış görünüyorsa iki tutarlı erken tur paketi aranır. |
 
@@ -25,7 +25,7 @@ Bu sınırlar uygulamanın tahminidir. Çizgiye dönüşün ardından birkaç sa
 
 [restart_demo.py](../restart_demo.py) ikinci turun ilk 80 karesini üretir, denemeyi geçersiz işaretler ve bir `FLBK` olayı ekler. Bir grup eski paket kasıtlı olarak geç gelir. Yeni denemede oyun karesi geriye dönerken genel sayaç artar.
 
-[Hazır kaydı](../ornekler/restart.pwl) izlerken **Tur yeniden başladı** uyarısına ve grafiğin temizlenmesine dikkat et. Önceki denemenin sektör geçişleri de silinir. **Başa al** düğmesi bütün kaydı başa sarar. Oyun içi restart, kaydın içinde gerçekleşen olaydır.
+[Hazır kaydı](../ornekler/restart.pwl) izlerken **Lap restarted** uyarısına ve grafiğin temizlenmesine dikkat et. Önceki denemenin sektör geçişleri de silinir. **Restart playback** düğmesi bütün kaydı başa sarar. Oyun içi restart, kaydın içinde gerçekleşen olaydır.
 
 **Deney.** [Restart testlerinde](../tests/test_restart.py) çizgiye dönüş ve tur ortasına dönüş örneklerini karşılaştır. [Panel testlerinde](../tests/test_hud.py) ikinci turda 160 nokta kaldığını doğrulayan satırı bul. Hatalı 80 nokta tutulmuş olsaydı sonuç neden yanıltıcı olurdu?
 

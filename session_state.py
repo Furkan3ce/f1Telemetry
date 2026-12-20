@@ -1,11 +1,11 @@
-"""Farklı hızlarda gelen paketlerden oyuncunun güncel durumunu kur."""
+"""Assemble the current player state from packets arriving at different rates."""
 
 from collections import Counter
 
 from protocol import CAR_COUNT, PACKETS, event_details, player_sample
 from timeline import Timeline
 
-# Saniye. Değişik sıklıklarda yayınlanan kanalları bağımsız olarak eskit.
+# Expire each channel independently based on its update interval in seconds.
 FRESHNESS = {0: 1, 1: 3, 2: 1, 6: 1, 7: 1, 10: 2, 11: 5, 12: 5, 13: 1}
 
 
@@ -63,7 +63,7 @@ class SessionState:
                 self.sample = None
             self.partial_lap = None
             if action in ("restart", "partial"):
-                self.event = "Tur yeniden başladı" if action == "restart" else "Geri sarma"
+                self.event = "Lap restarted" if action == "restart" else "Mid-lap rewind"
                 if action == "partial":
                     self.partial_lap = packet.m_lapData[index].m_currentLapNum
 
@@ -75,7 +75,7 @@ class SessionState:
         if kind == 6:
             sample = player_sample(packet) if index < CAR_COUNT else None
         self.counts[kind] += 1
-        # Geçmiş ve setler sırayla başka araçlar için de gelir.
+        # History and tyre sets cycle through other cars too.
         if kind in (11, 12) and packet.m_carIdx != index:
             return False
         if kind in self.latest:
@@ -96,5 +96,5 @@ class SessionState:
         return packet
 
     def summary(self):
-        return (f"{len(self.counts)}/{len(PACKETS)} tür | {sum(self.counts.values())} paket"
-                f" | Reddedilen {self.rejected}")
+        return (f"{len(self.counts)}/{len(PACKETS)} types | {sum(self.counts.values())} packets"
+                f" | Rejected {self.rejected}")

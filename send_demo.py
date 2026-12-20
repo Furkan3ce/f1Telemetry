@@ -1,4 +1,4 @@
-"""Oyun olmadan yerel dinleyiciye örnek UDP paketleri gönderir."""
+"""Send sample UDP packets to a local listener without running the game."""
 
 import argparse
 import math
@@ -17,7 +17,7 @@ DRIVERS = ("Deniz", "Mert", "Ece", "Pilot")
 
 
 def demo_packet(frame: int) -> bytes:
-    # İlk araç rakip. Oyuncu bu örnekte dizinin dördüncü sırasında.
+    # The first car is a rival. The player occupies the fourth slot.
     player_index = PLAYER
     header = struct.pack(
         "<HBBBBBQfIIBB", PACKET_FORMAT, 25, 1, 0, 1, CAR_TELEMETRY_ID,
@@ -25,10 +25,10 @@ def demo_packet(frame: int) -> bytes:
     )
     packet = bytearray(TELEMETRY_SIZE)
     packet[:len(header)] = header
-    # Hız, gaz, direksiyon, fren, debriyaj, vites.
+    # Speed, throttle, steering, brake, clutch, gear.
     struct.pack_into("<HfffBb", packet, len(header), 270, 1.0, 0, 0, 0, 8)
 
-    # Sekiz saniyelik örnekte hızlan, fren yap, sol ve sağ virajdan çık.
+    # Simulate acceleration, braking and exits from left and right turns in eight seconds.
     brake = steer = 0.0
     drs = 0
     if frame <= 80:
@@ -55,7 +55,7 @@ def demo_packet(frame: int) -> bytes:
     offset = len(header) + player_index * CAR_SIZE
     struct.pack_into("<HfffBbHB", packet, offset, speed, throttle, steer, brake, 0, gear, rpm, drs)
 
-    # EA sırası: arka sol, arka sağ, ön sol, ön sağ. Her lastik farklı.
+    # Use EA wheel order (RL, RR, FL, FR) with distinct values for each tyre.
     warmup = frame // 40
     front_heat = round(brake * 8)
     surface = (97 + warmup, 95 + warmup, 93 + front_heat, 91 + front_heat)
@@ -108,7 +108,7 @@ def grid_packets():
     car.m_rearLeftTyrePressure = car.m_rearRightTyrePressure = 21.0
     car.m_brakeBias, car.m_brakePressure, car.m_fuelLoad = 55, 100, 8.5
     yield bytes(setup)
-    # Bu örnek farklı oyun modlarının paketlerini aynı test akışında toplar.
+    # Combine packets from several game modes in one test stream.
     trial = make_packet(14, 0, 0)
     for record, duration in zip((trial.m_playerSessionBestDataSet, trial.m_personalBestDataSet,
                                  trial.m_rivalDataSet), (80000, 79500, 79250)):
@@ -124,7 +124,7 @@ def slow_packets(frame, elapsed, lap, wear):
     session.m_trackId, session.m_sessionType, session.m_trackLength = -1, 15, 3500
     session.m_totalLaps = len(LAPS)
     session.m_trackTemperature, session.m_airTemperature = 34, 24
-    # Sektör başlangıçları iki turda da 52. ve 104. adımlara denk gelir.
+    # Sectors 2 and 3 start at steps 52 and 104 on both laps.
     session.m_sector2LapDistanceStart = 3500 * 52 / DEMO_FRAMES
     session.m_sector3LapDistanceStart = 3500 * 104 / DEMO_FRAMES
     session.m_pitSpeedLimit, session.m_numWeatherForecastSamples = 80, 1
@@ -139,7 +139,7 @@ def slow_packets(frame, elapsed, lap, wear):
 
     sets = make_packet(12, frame, elapsed)
     sets.m_carIdx, sets.m_fittedIdx = PLAYER, 0
-    # Gerçek hamur, görsel hamur, aşınma, uygunluk, seans, ömür, öneri, fark, takılı.
+    # Actual and visual compounds, wear, availability, session, life, recommendation, delta, fitted.
     sets.m_tyreSetData[0] = wire.TyreSetData(18, 17, int(wear), 1, 0, 18, 22, 0, 1)
     sets.m_tyreSetData[1] = wire.TyreSetData(17, 16, 0, 1, 0, 13, 13, -460, 0)
     sets.m_tyreSetData[2] = wire.TyreSetData(19, 18, 4, 1, 0, 24, 26, 310, 0)
@@ -165,14 +165,14 @@ def slow_packets(frame, elapsed, lap, wear):
 
 
 def demo_groups():
-    """Aynı kareye ait paketler birlikte çıkar. Sanal yarış zamanı hızlandırılmıştır."""
+    """Emit packets from the same frame together on an accelerated race clock."""
     yield list(grid_packets())
     frame = 0
     for lap, duration in enumerate(LAPS):
         for step in range(DEMO_FRAMES):
             frame += 1
             progress = step / DEMO_FRAMES
-            # İkinci turdaki 1,6 saniyelik fark frenleme bölgesinde oluşur.
+            # The 1.6-second loss on lap two occurs under braking.
             loss = (duration - LAPS[0]) * min(1.0, max(0.0, (step - 75) / 25))
             lap_ms = round(progress * LAPS[0] + loss)
             elapsed = (sum(LAPS[:lap]) + lap_ms) / 1000
@@ -252,7 +252,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
-        parser.error("--port 1 ile 65535 arasında olmalı.")
+        parser.error("--port must be between 1 and 65535.")
 
     total = 0
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
@@ -262,7 +262,7 @@ def main() -> None:
             for packet in packets:
                 sender.sendto(packet, (HOST, args.port))
                 total += 1
-    print(f"{HOST}:{args.port} adresine {total} örnek paket gönderildi.")
+    print(f"Sent {total} sample packets to {HOST}:{args.port}.")
 
 
 if __name__ == "__main__":

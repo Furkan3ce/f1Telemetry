@@ -1,6 +1,6 @@
 # Ders 3 · Sürüş girdilerini ve lastikleri ekrana yerleştir
 
-[Normal demoyu](../KULLANIM.md#demo) aç. **Canlı panel** içinde direksiyon, gaz, fren ve dört lastiği izle. Bunların çoğu aynı araç kaydından gelir.
+[Normal demoyu](../KULLANIM.md#demo) aç. **Live dashboard** içinde direksiyon, gaz, fren ve dört lastiği izle. Bunların çoğu aynı araç kaydından gelir.
 
 ## Araç kaydını oku
 
@@ -29,6 +29,6 @@ Paketin ilk iki değeri arka lastiklere aittir. [Dashboard.snapshot](../hud_data
 | Arka sol | 0 | 97 °C | 92 °C |
 | Arka sağ | 1 | 95 °C | 90 °C |
 
-**Deney.** İlk frenlemede demoyu duraklat. **İç** ve **Yüzey** düğmeleriyle ön lastikleri karşılaştır. [send_demo.py](../send_demo.py) içindeki `front_heat` örnek fren girdisini ön yüzey sıcaklığına ekler. Canlı sürüşte ölçümler doğrudan oyundan gelir.
+**Deney.** İlk frenlemede demoyu duraklat. **Inner** ve **Surface** düğmeleriyle ön lastikleri karşılaştır. [send_demo.py](../send_demo.py) içindeki `front_heat` örnek fren girdisini ön yüzey sıcaklığına ekler. Canlı sürüşte ölçümler doğrudan oyundan gelir.
 
 [Sonraki ders · Paketler ve olaylar](04-paketler.md) · [Ders dizini](../README.md)

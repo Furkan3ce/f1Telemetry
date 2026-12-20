@@ -1,4 +1,4 @@
-"""Pitwall ham kaydından çevrimdışı, mesafeye göre hizalanmış tur raporu."""
+"""Build an offline lap report aligned by track distance from a Pitwall recording."""
 
 import argparse
 from bisect import bisect_left
@@ -26,7 +26,7 @@ class Point(NamedTuple):
 
 
 def sector_time(row, number):
-    """EA'nın dakika ve milisaniye alanlarını tek süreye çevir."""
+    """Combine EA's minute and millisecond fields into a single duration."""
     minutes = getattr(row, f"m_sector{number}TimeMinutesPart")
     ms = getattr(row, f"m_sector{number}TimeMSPart")
     return (minutes * 60000 + ms or None) if ms < 60000 else None
@@ -49,7 +49,7 @@ class Lap:
     history: tuple | None = None
 
     def splits(self):
-        """Geçmiş varsa sektör geçerlilik bitlerini koru. Yoksa S3'ü kalan süreden bul."""
+        """Respect sector validity flags in session history. Otherwise derive S3 from the remaining lap time."""
         if self.history is not None:
             return self.history
         s1, s2 = self.first_two
@@ -62,21 +62,21 @@ class Lap:
 
     def issue(self, length):
         if self.rewound:
-            return "Geri sarma"
+            return "Mid-lap rewind"
         if self.invalid:
-            return "Geçersiz tur"
+            return "Invalid lap"
         if self.pit:
-            return "Pit turu"
+            return "Pit lap"
         if not self.time_ms:
-            return "Süre kesinleşmedi"
+            return "Time unconfirmed"
         if len(self.points) < 10:
-            return "Yetersiz örnek"
+            return "Too few samples"
         if not length:
-            return "Pist uzunluğu eksik"
+            return "Missing track length"
         if self.points[0].distance > 0.03 * length or self.points[-1].distance < 0.97 * length:
-            return "Eksik tur"
+            return "Incomplete lap"
         if any(b.distance - a.distance > 0.03 * length for a, b in zip(self.points, self.points[1:])):
-            return "Veri boşluğu"
+            return "Data gap"
         return ""
 
 
@@ -117,7 +117,7 @@ class Run:
         if action in ("restart", "partial"):
             timing = packet.m_lapData[player]
             number = timing.m_currentLapNum
-            # Telemetri bu karede tur paketinden önce ulaşmış olabilir.
+            # Telemetry may have arrived before lap data for this frame.
             key = (player, header.m_overallFrameIdentifier, header.m_frameIdentifier)
             current = self.pending.get(key, {})
             self.pending.clear()
@@ -148,7 +148,7 @@ class Run:
                     lap.history = history_times(record)
                     lap.invalid |= not bool(record.m_lapValidBitFlags & 1)
         elif kind in (2, 6):
-            # UDP sırası değişebilir. Yalnız aynı oyuncu ve oyun karesini birleştir.
+            # UDP packets can arrive out of order. Match both the player and the game frame.
             key = (player, header.m_overallFrameIdentifier, header.m_frameIdentifier)
             pair = self.pending.setdefault(key, {})
             if kind == 2:
@@ -203,7 +203,7 @@ def read_runs(path):
 
 
 def time_delta(reference, comparison):
-    """Ortak mesafelerde ikinci turun geçen süresinden ilkini çıkar (saniye)."""
+    """Subtract lap A's elapsed time from lap B's at matching distances, in seconds."""
     distances = [p.distance for p in reference]
     result = []
     for p in comparison:
@@ -262,11 +262,11 @@ def split_summary(run, selected):
         return ""
     laps = [run.laps[n] for n in selected]
     edges = (0, *run.boundaries, run.length) if run.boundaries else None
-    labels = ["Sektör", "Mesafe"] + [f"Tur {n}" for n in selected]
+    labels = ["Sector", "Distance"] + [f"Lap {n}" for n in selected]
     if len(laps) == 2:
-        labels.append(f"Tur {selected[1]} − Tur {selected[0]}")
+        labels.append(f"Lap {selected[1]} − Lap {selected[0]}")
     parts = ['<input id="showSectors" type="checkbox" checked>',
-             '<label for="showSectors">Sektörler</label>',
+             '<label for="showSectors">Sectors</label>',
              '<div class="table splitSummary"><table><thead><tr>',
              *(f'<th scope="col">{label}</th>' for label in labels), '</tr></thead><tbody>']
     for i in range(3):
@@ -282,9 +282,9 @@ def split_summary(run, selected):
         parts.append("</tr>")
     parts.append("</tbody></table>")
     if not edges:
-        parts.append("<small>Sektör sınırları kayıtta eksik veya geçersiz.</small>")
+        parts.append("<small>Sector boundaries in this recording are missing or invalid.</small>")
     if any(lap.derived_s3 for lap in laps):
-        parts.append("<small>* S3, tur süresinden S1 ve S2 çıkarılarak hesaplandı.</small>")
+        parts.append("<small>* S3 is calculated as lap time minus S1 and S2.</small>")
     parts.append("</div>")
     return "".join(parts)
 
@@ -294,7 +294,7 @@ def render(run, selected, title, source, rejected):
     usable = [n for n, lap in laps if not lap.issue(run.length)]
     if selected:
         if len(set(selected)) != 2 or not set(selected).issubset(usable):
-            raise ValueError(f"İki farklı, geçerli ve tam tur seç. Uygun turlar: {usable}")
+            raise ValueError(f"Choose two different complete, valid laps from {usable}.")
     elif usable:
         best = min(usable, key=lambda n: run.laps[n].time_ms)
         selected = [best] + [n for n in usable if n != best][-1:]
@@ -303,12 +303,12 @@ def render(run, selected, title, source, rejected):
 
     charts, legend, rows = [], [], []
     selected_laps = [run.laps[n] for n in selected]
-    note = "İki tam, geçerli tur kaydettiğinde zaman farkı grafiği de oluşur."
+    note = "Record two complete, valid laps to see the time delta chart."
     for idx, n in enumerate(selected):
         lap = run.laps[n]
-        legend.append(f'<span class="key{idx}">Tur {n} · {lap_time(lap.time_ms)} · {lap.tyre}</span>')
+        legend.append(f'<span class="key{idx}">Lap {n} · {lap_time(lap.time_ms)} · {lap.tyre}</span>')
     if selected:
-        for field_name, label, unit in (("speed", "Hız", "km/sa"), ("throttle", "Gaz", "%"), ("brake", "Fren", "%")):
+        for field_name, label, unit in (("speed", "Speed", "km/h"), ("throttle", "Throttle", "%"), ("brake", "Brake", "%")):
             series = [[(p.distance, getattr(p, field_name)) for p in lap.points] for lap in selected_laps]
             cap = 100
             if field_name == "speed":
@@ -318,18 +318,18 @@ def render(run, selected, title, source, rejected):
         first, second = selected_laps
         delta = time_delta(first.points, second.points)
         bound = max(0.1, math.ceil(max(abs(v) for _, v in delta) * 10) / 10)
-        charts.insert(1, chart(f"Zaman farkı · Tur {selected[1]} − Tur {selected[0]}", "s",
+        charts.insert(1, chart(f"Time delta · Lap {selected[1]} − Lap {selected[0]}", "s",
                                [delta], run.length, -bound, bound, run.boundaries))
         gap = (second.time_ms - first.time_ms) / 1000
-        note = (f"Finiş farkı {gap:+.3f} s. Grafikte pozitif değer, {selected[1]}. turun "
-                f"aynı mesafeye {selected[0]}. turdan daha geç ulaştığını gösterir.")
+        note = (f"Finish gap {gap:+.3f} s. A positive delta means lap {selected[1]} reached "
+                f"the same distance later than lap {selected[0]}.")
     elif not selected:
-        note = "Karşılaştırmaya uygun tur bulunamadı. Aşağıdaki tabloda her turun durumu yer alıyor."
+        note = "No laps qualify for comparison. Check the status of each lap in the table below."
 
     for n, lap in laps:
         peak = max((p.speed for p in lap.points), default="—")
         rows.append(f"<tr><td>{n}</td><td>{lap_time(lap.time_ms)}</td><td>{lap.tyre}</td>"
-                    f"<td>{peak}</td><td>{len(lap.points)}</td><td>{lap.issue(run.length) or 'Geçerli'}</td></tr>")
+                    f"<td>{peak}</td><td>{len(lap.points)}</td><td>{lap.issue(run.length) or 'Valid'}</td></tr>")
     template = Template(Path(__file__).with_name("report_template.html").read_text(encoding="utf-8"))
     return template.substitute(title=escape(title), source=escape(source), legend="".join(legend),
                                count=len(usable), length=run.length or "—", rejected=rejected,
@@ -340,29 +340,29 @@ def render(run, selected, title, source, rejected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("recording", type=Path)
-    parser.add_argument("-o", "--output", type=Path, help="Yeni HTML dosyası")
-    parser.add_argument("--laps", nargs=2, type=int, metavar=("REFERANS", "TUR"))
-    parser.add_argument("--session", type=int, help="Seans UID")
+    parser.add_argument("-o", "--output", type=Path, help="New HTML file")
+    parser.add_argument("--laps", nargs=2, type=int, metavar=("REFERENCE", "LAP"))
+    parser.add_argument("--session", type=int, help="Session UID")
     args = parser.parse_args()
     try:
         demo, runs, rejected = read_runs(args.recording)
         if not runs:
-            raise ValueError("Kayıtta oyuncuya ait tur verisi bulunamadı.")
+            raise ValueError("No player lap data found in this recording.")
         if len(runs) > 1 and args.session is None:
-            raise ValueError(f"Bir seans seçmek için --session kullan. UID listesi: {list(runs)}")
+            raise ValueError(f"Use --session to select a UID from {list(runs)}.")
         uid = args.session if args.session is not None else next(iter(runs))
         if uid not in runs:
-            raise ValueError(f"Bu UID bulunamadı. Seanslar: {list(runs)}")
+            raise ValueError(f"Unknown UID. Select a session from {list(runs)}.")
         run = runs[uid]
-        label = "DEMO · SENTETİK" if demo else "YEREL KAYIT"
-        track = TRACKS.get(run.track, "Örnek pist" if demo else "Pist bilgisi yok")
+        label = "DEMO · SYNTHETIC" if demo else "LOCAL RECORDING"
+        track = TRACKS.get(run.track, "Demo circuit" if demo else "Unknown track")
         page = render(run, args.laps, track, f"{label} / {args.recording.name} / UID {uid}", rejected)
         output = args.output or args.recording.with_suffix(".html")
         with output.open("x", encoding="utf-8") as file:
             file.write(page)
-        print(f"Rapor hazır · {output.resolve()}")
+        print(f"Report saved · {output.resolve()}")
     except FileExistsError:
-        parser.error("Rapor zaten var. -o ile yeni bir dosya adı seç.")
+        parser.error("Report already exists. Choose a new filename with -o.")
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

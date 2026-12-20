@@ -1,99 +1,111 @@
-# Pitwall Live kullanım kılavuzu
+# Pitwall Live user guide
 
-[Başlat](#panel) · [Demo](#demo) · [F1 25](#oyun) · [Kayıt](#kayit) · [Tur karşılaştırma](#analiz) · [Sektörler](#sektorler) · [Sorun giderme](#sorunlar)
+[Start](#panel) · [Demo](#demo) · [Game settings](#game) · [Record and replay](#recording) · [Compare laps](#analysis) · [Sectors](#sectors) · [Troubleshooting](#troubleshooting)
 
 <a id="panel"></a>
-## Paneli aç
+## Open the dashboard
 
-Oyunun çalıştığı Windows bilgisayarda proje klasörünü aç. ZIP indirdiysen önce tamamını çıkar. **[Panel.cmd](Panel.cmd) dosyasına çift tıkla** ve menüden bir tuş seç.
+On the Windows PC running F1 25, extract the entire ZIP into a folder you can write to. Install Python 3.10 or later and connect to the internet for the first launch. Double-click **[Panel.cmd](Panel.cmd)**. The launcher installs the Python dependencies in `.venv`. The dashboard comes prebuilt.
 
-| Tuş | Menüdeki seçenek | Ne zaman kullanılır? |
+| Key | Menu option | What it does |
 |---|---|---|
-| 1 | Canlı oyun | F1 25’i izlemek veya kaydetmek için |
-| 2 | Demo | Paneli iki temiz turla denemek için |
-| 3 | Restart demo | Hatalı bir turun baştan sürülmesini izlemek için |
-| 4 | Testler | Otomatik kontrolleri çalıştırmak için. Sonuç komut penceresinde görünür. |
+| 1 | Live game | Listen to F1 25 and optionally record your drive. |
+| 2 | Demo | Play two clean laps without starting F1 25. |
+| 3 | Restart demo | Watch an invalid second lap get restarted and completed. |
+| 4 | Run tests | Run the automated checks and show the result in the command window. |
 
-İlk kurulumda Python 3.10 veya üzeri ve paketleri indirmek için internet gerekir. Başlatıcı paketleri proje içindeki `.venv` klasörüne kurar. Arayüz hazır gelir.
-
-**Mod değiştirmek veya kapatmak için** komut penceresinde `Ctrl+C` tuşlarına bas. Tarayıcı sekmesini kapatmak sunucuyu durdurmaz. Yeni bir mod için `Panel.cmd` dosyasını yeniden aç. Bu sürüm aynı bilgisayarda çalışır.
+Keep the command window open while you use the dashboard. To quit, press `Ctrl+C` in that window. Closing the browser tab leaves the server running. To switch modes, stop the server and open `Panel.cmd` again.
 
 <a id="demo"></a>
-## Oyun açmadan dene
+## Try the demos
 
-**2 · Demo** yaklaşık 16 saniye sürer. Sağ üstten oynatma hızını seçebilir veya görüntüyü duraklatabilirsin. **Başa al** oynatmayı ilk turdan başlatır.
+**2 · Demo** takes about 16 seconds at 1×. Use the speed selector at the top right to slow down or speed up playback. The play button changes between **Pause**, **Resume** and **Play again**. **Restart playback** returns to the start of the recording.
 
-**3 · Restart demo** yaklaşık 20 saniye sürer. Normal hızda 10. saniye civarında ikinci tur **Geçersiz** olur. Yaklaşık 12. saniyede **Tur yeniden başladı** yazısı çıkar. Canlı grafik ve ikinci turun sayacı sıfırlanır. İlk turun süresi korunur.
+**3 · Restart demo** takes about 20 seconds at 1×. Look for **Invalid** on lap two around 10 seconds in. At about 12 seconds, **Lap restarted** appears. The live chart and lap timer reset while the first lap stays in the results.
 
-Her iki demo da bittiğinde **Tur analizi** sekmesinde iki **Hazır** tur görmelisin. A turu `1:20.000`, B turu `1:21.600` ve fark `+1.600 s` olmalı. Ekrandaki tur süreleri örnek sürüşe aittir. Demolar hızlandırılmıştır.
+After either demo, open **Lap analysis**. You should see two laps marked **Ready**. The simulation compresses the drive into a short playback while preserving the lap times below.
+
+| Selection | A · Lap 1 | B · Lap 2 | B − A |
+|---|---:|---:|---:|
+| Full lap | `1:20.000` | `1:21.600` | `+1.600 s` |
+| S1 | `26.000` | `26.000` | `0.000 s` |
+| S2 | `26.000` | `27.600` | `+1.600 s` |
+| S3 | `28.000` | `28.000` | `0.000 s` |
 
 <a id="oyun"></a>
-## F1 25 ile canlı sürüş
+<a id="game"></a>
+## Connect F1 25
 
-Oyunda **Game Options → Settings → Telemetry Settings** bölümünü aç. Bağlantın zaten çalışıyorsa ayarlarını koruyabilirsin.
+In the game, go to **Game Options → Settings → Telemetry Settings**. Use these settings for the default local connection.
 
-| Oyun ayarı | Değer |
+| Game setting | Value |
 |---|---|
 | UDP Telemetry | On |
 | UDP Broadcast Mode | Off |
 | UDP IP Address | `127.0.0.1` |
 | UDP Port | `20777` |
-| UDP Send Rate | `20 Hz` önerilir |
+| UDP Send Rate | `20 Hz` recommended |
 | UDP Format | `2025` |
 
-Menüden **1** seç. Piste çıkınca **Veri bekleniyor** yazısı **Canlı** olur. Sürüşünü daha sonra inceleyeceksen piste çıkmadan önce **Kaydet** düğmesine bas.
+Choose **1 · Live game** in the launcher. **Waiting for data** changes to **Live** once car telemetry arrives. To save the entire drive, select **Record** before you go out on track.
 
-- **Canlı panel** hız, vites, devir, DRS, yakıt, ERS ve direksiyon girdisini gösterir. Telemetri grafiğinde hız sol eksende, gaz ve fren sağ eksendedir. Son 5, 10 veya 20 saniyeyi seçebilirsin.
-- **Tur zamanları** kartında mor görünen sektör, en iyi turunun aynı sektörüne eşit veya ondan hızlıdır.
-- **Lastik durumu** şemasında aracın ön tarafı üsttedir. **İç** ve **Yüzey** sıcaklıkları arasında geçiş yap. Yüzde aşınmayı, psi basıncı gösterir.
-- **Lastik setleri** sekmesinde takılı hamuru, hazır setleri ve kalan ömrü incele. Negatif tur farkı, oyunun takılı sete göre daha hızlı olacağını tahmin ettiği seti gösterir.
+- **Live dashboard** shows speed, gear, engine speed, DRS, fuel, ERS and steering. The **Telemetry** chart shows speed on the left axis and throttle and brake on the right. Choose a window of 5, 10 or 20 seconds.
+- **Lap timing** highlights a sector in purple when it matches or beats the corresponding sector of your best lap.
+- **Tyre status** shows the front of the car at the top. Switch between **Inner** and **Surface** temperatures. Each wheel also shows wear as a percentage and pressure in psi.
+- **Tyre sets** lists the fitted compound, spare sets and remaining life. A negative **Lap delta** means the game expects that set to be faster than the fitted set.
 
 <a id="kayit"></a>
-## Kaydet, tekrar izle veya yeni test yap
+<a id="recording"></a>
+## Record, replay and start another run
 
-1. Canlı oyun modunda kayıt açık değilse **Kaydet** düğmesine bas. İki temiz tur tamamla. Son süre kesinleşsin diye çizgiyi geçtikten sonra birkaç saniye daha ilerle.
-2. **Durdur** ile dosyayı kapat. Adı panelin altında görünür. Her kayıt proje içindeki `recordings` klasöründe tarih ve saat içeren ayrı bir `.pwl` dosyasıdır.
-3. Yeni test için tekrar **Kaydet** düğmesine bas. **Eski dosyaları silmen gerekmez.** Aynı seansın canlı tur listesi kayıtlar arasında devam eder.
-4. Yalnızca seçtiğin kaydı izlemek için sunucuyu `Ctrl+C` ile kapat. `.pwl` dosyasını `Panel.cmd` üzerine sürükle. Tekrar oynatma tarayıcıda başlar.
+1. In **Live game**, select **Record**. Complete two clean laps and keep driving for a few seconds after crossing the line so the game can confirm your final time.
+2. Select **Stop** to close the file. The footer shows its name. Each capture gets a separate timestamped file under `recordings`, for example `recordings/session-20261211-143012-123456.pwl`.
+3. To record another run, select **Record** again. **Keep your previous recordings and reports.** The live lap list continues across recordings within the same game session.
+4. To review a single recording, stop the server with `Ctrl+C` and drag the `.pwl` file onto `Panel.cmd`. Playback opens in your browser.
 
 <a id="analiz"></a>
-## İki turu karşılaştır
+<a id="analysis"></a>
+## Compare two laps
 
-**Tur analizi** sekmesinde **A** referans turunu, **B** karşılaştıracağın turu seç. **Zaman farkı** grafiğinde çizgi yükseldikçe B o bölümde zaman kaybeder. Çizgi düştüğünde B zaman kazanır. Örneğin demoda yaklaşık 1.640–2.190 m arasında fark açılır. Aynı mesafeyi **Fren** ve **Hız** grafiklerinde incele.
+Open **Lap analysis**. Choose the reference lap as **A** and the lap you want to examine as **B**. The **Time delta** chart plots B − A at the same distance along the track. A rising line means B is losing time. A falling line means B is gaining time.
 
-| Sürüşte ne oldu? | Analizde ne görürsün? |
+In the demo the gap opens between roughly 1,640 and 2,190 m. Compare **Brake**, **Throttle** and **Speed** over that stretch to see how the two laps differ.
+
+| What happened | What to expect |
 |---|---|
-| Aynı seans içinde turu çizgiden yeniden başlattın | Uygulama dönüşü algıladığında o denemeyi temizler. Önceki tamamlanmış turlar kalır. |
-| Tur ortasına geri sardın | Etkilenen tur tabloda **Geri sarma** olarak görünür ve karşılaştırmaya girmez. |
-| Tüm seansı yeniden başlattın | Canlı liste yeni seansa geçer. Diske yazılmış kayıt korunur. |
+| You restarted a lap near the line | Once Pitwall detects the restart, it discards the abandoned attempt and keeps earlier completed laps. |
+| You rewound to the middle of a lap | The affected lap is marked **Mid-lap rewind** and excluded from comparisons. |
+| You restarted the entire session | The live list switches to the new session. Saved recordings remain on disk. |
 
-Bir tur seçilemiyorsa tablonun **Analiz** sütununu kontrol et. [Tur seçme ölçütleri](docs/07-analiz.md) · [Restart nasıl algılanır?](docs/09-restart.md)
+If a lap is missing from the selectors, check the **Analysis** column. A **Ready** lap has a confirmed time, a known track length and at least ten paired measurements. Samples must cover the first and last 3% of the lap with no gap larger than 3% of the track length. Invalid laps, pit laps and mid-lap rewinds are excluded.
 
 <a id="sektorler"></a>
-## Bir sektöre odaklan
+<a id="sectors"></a>
+## Focus on a sector
 
-Sağ üstteki **Sektörler** düğmesi başlangıçta açıktır. Seçimin aynı tarayıcı ve panel adresinde hatırlanır. **Canlı panel** grafiğinde kesikli çizgiler geçiş anlarını, tur ilerleme çubuğundaki ayraçlar ise pistteki sektör sınırlarını gösterir.
+**Sectors** starts enabled. The browser remembers your choice for this dashboard address. On the **Live dashboard**, dashed lines mark observed sector crossings. The lap progress bar marks the sector boundaries by distance.
 
-1. **Tur analizi** içinde iki tur seç. **Tüm tur**, **S1**, **S2** ve **S3** kartlarında A ile B sürelerini ve B − A farkını görürsün. Tek tam tur varsa kartlar o turun sürelerini gösterir.
-2. **S2** kartına bas. Hız, gaz, fren ve zaman farkı grafikleri aynı sektöre yakınlaşır. **Zaman farkı** seçili bölümün girişinden itibaren değişimi gösterir. **Tüm tur** ile tam mesafeye dön.
-3. Demoda S2 süreleri A için `26.000`, B için `27.600` saniyedir. **S3** seçildiğinde fark `0.000 s` olur. İkinci tur tüm kaybı S2’de yaşar.
+1. In **Lap analysis**, select two laps. **Full lap**, **S1**, **S2** and **S3** show both times and the B − A difference. With one complete lap, each card shows its time.
+2. Select **S2**. The selected distance range stays in view as you switch charts. **Time delta** starts from zero at the sector entry.
+3. In the demo, select **S3**. Both laps take 28 seconds here, so the sector delta is zero. Select **Full lap** to see the gap carried over from S2.
 
-**Klavyeyle** `Tab` ile düğmeye veya karta gel, `Enter` ya da boşlukla seç. Analiz grafiğine odaklandığında sağ ve sol oklar 10 m, `Shift` ile 100 m ilerler. `Home` ve `End` bölümün uçlarına gider. `Esc` imleç bilgisini kapatır.
+The cards use the game’s timing data. `S3*` means Pitwall calculated the third sector by subtracting S1 and S2 from the lap time while session history was unavailable. The chart interpolates between samples and may end just before the line.
 
-Sektör kartındaki süreler oyun zamanlamasından gelir. `S3*` işareti, geçmiş paketi henüz yokken son sektörün tur süresinden ilk iki sektör çıkarılarak hesaplandığını belirtir. Grafikteki ara değerler örneklerden hesaplanır. [Pist listesi ve hesaplama yöntemi](docs/12-sektorler.md)
+**Keyboard controls** — Use `Tab` to focus a button or card and `Enter` or `Space` to select it. Focus the analysis chart and press an arrow key (left or right) to move 10 m. Hold `Shift` for 100 m. `Home` and `End` jump to the ends of the selected range. `Esc` hides the readout.
 
 <a id="sorunlar"></a>
-## Sorun giderme
+<a id="troubleshooting"></a>
+## Troubleshooting
 
-| Gözlem | Yapılacak işlem |
+| Symptom | What to check |
 |---|---|
-| Tarayıcı açılmadı | 1, 2 veya 3 seçili ve komut penceresi açıkken [yerel paneli aç](http://127.0.0.1:8765/). |
-| Port kullanımda | Önceki paneli veya aynı UDP portunu kullanan dinleyiciyi kapat. Gerekirse [portu değiştir](docs/TERMINAL.md#port). |
-| Veri bekleniyor veya değerler `—` oldu | Pistte aktif sürüşe geç. [UDP ayarlarını](#oyun) kontrol et. Güncel paket gelince değerler geri döner. |
-| Lastik setleri boş | Oyuncuya ait set paketi gelmemiş olabilir. Bazı oyun modları bu bilgiyi göndermez. |
-| Zaman farkı seçilemiyor | İki tam ve geçerli turun süresi kesinleşmeli. Pit çıkışı ve yarım turlar karşılaştırmaya girmez. |
-| Sektör kartına basılmıyor | Önce **Sektörler** düğmesini kontrol et. Oyun geçerli sektör mesafeleri göndermediyse yalnızca tüm tur görüntülenir. |
-| Bir sektörün süresi `—` | O bölümün geçerli süresi henüz yoktur. Çizgiyi geçip tur geçmişinin gelmesini bekle. |
-| İlk kurulum tamamlanmadı | Python ve internet bağlantısını kontrol et. [Kurulum adımlarını incele](docs/TERMINAL.md#kurulum). |
+| The browser did not open | Choose 1, 2 or 3, keep the command window open and [open the local dashboard](http://127.0.0.1:8765/). |
+| A port is in use | Close the previous server or any listener using the same port. You can also [change ports](docs/TERMINAL.md#port). |
+| **Waiting for data** or `—` in place of values | Drive on track and check the [UDP settings](#game). Values return when fresh packets arrive. |
+| **Tyre sets** is empty | Wait for the player’s tyre set packet. Some modes omit it. |
+| **Time delta** is disabled | Wait for two complete laps marked **Ready**. Check the [comparison criteria](#analysis). |
+| Sector cards are missing or disabled | Enable **Sectors**. If the game sends no valid boundary distances, only the full lap can be plotted. |
+| A sector time shows `—` | No valid split is available yet. Cross the line and wait for session history. |
+| First launch failed | Check Python and your internet connection, then [verify setup](docs/TERMINAL.md#setup). |
 
-[HTML raporu ve JSONL dışa aktarma](docs/TERMINAL.md#rapor) · [Dersler](README.md)
+[Export HTML or JSONL](docs/TERMINAL.md#export) · [Packet reference](docs/ALANLAR.md) · [Lessons in Turkish](README.md)

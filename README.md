@@ -1,38 +1,46 @@
 # Pitwall Live · F1 25
 
-**[Kullanım kılavuzunu aç](KULLANIM.md)** · [Oyun ayarları](KULLANIM.md#oyun) · [Kayıt ve tekrar](KULLANIM.md#kayit) · [Sektörleri karşılaştır](KULLANIM.md#sektorler) · [Sorun giderme](KULLANIM.md#sorunlar)
+Pitwall turns F1 25 telemetry into a local race engineering dashboard. Watch the car as you drive, record a session and compare two laps by distance to see where you gained or lost time.
 
-[Panel.cmd](Panel.cmd) dosyasına çift tıkla. İlk deneme için **2** tuşuyla iki turluk demoyu aç. Kendi sürüşünü izlemek için **1** tuşunu kullan. Panel, oyunun çalıştığı Windows bilgisayarda açılır.
+[Dashboard version](web/package.json) **1.2.0** · Windows · Python 3.10+ · F1 25 UDP format **2025**
 
-| Görünüm | Ne bulacaksın? |
+## Try it in two laps
+
+1. Extract the entire project and double-click [Panel.cmd](Panel.cmd). The first run downloads the Python dependencies. The web interface is already built.
+2. Press **2** for the demo. When it ends, open **Lap analysis** and choose **Time delta**.
+3. Select **S2**. Lap B loses all `+1.600 s` in this sector. Switch to **Brake** to see where the traces diverge.
+
+For your own laps, [configure F1 25](KULLANIM.md#game) and choose **1** on the same PC. The dashboard and UDP listener run on `127.0.0.1`.
+
+| View | What you can check |
 |---|---|
-| Canlı panel | Hız, vites, pedallar, tur ve sektör süreleri, dört lastiğin sıcaklığı ve aşınması |
-| Tur analizi | Tur veya sektör bazında hız, gaz, fren ve zaman farkı |
-| Lastik setleri | Takılı ve yedek setler, tahmini ömür ve süre farkı |
+| Live dashboard | Speed, gear, pedal inputs, lap timing, tyre temperatures and wear |
+| Lap analysis | Speed, throttle, brake and time delta across a full lap or one sector |
+| Tyre sets | Fitted and spare sets, remaining life and estimated lap delta |
 
-[Arayüz sürümü](web/package.json) **1.1.0** · Oyun veri biçimi **UDP 2025** · Bağlantı yalnızca yerel bilgisayarda çalışır.
+## Guides and reference
 
-## Projeyi adım adım öğren
+- [User guide](KULLANIM.md) · [Recording and replay](KULLANIM.md#recording) · [Sector comparison](KULLANIM.md#sectors) · [Troubleshooting](KULLANIM.md#troubleshooting)
+- [Terminal commands and exports](docs/TERMINAL.md) · [Sample HTML report](ornekler/Ornek-Rapor.html)
+- [UDP packets, event codes and field offsets](docs/ALANLAR.md) · [Python data structures](layouts.py)
 
-Dersleri sırayla takip edebilir veya merak ettiğin bölümü açabilirsin. Örnekleri denemek için [hazır demolar](KULLANIM.md#demo) yeterli.
+## Lessons in Turkish
 
-| Ders | Yanıtladığı soru |
+The lessons follow a packet from the game to the browser. You can complete the exercises with the [included demos](KULLANIM.md#demo).
+
+| Lesson | What you will learn |
 |---|---|
-| [01 · UDP ve başlık](docs/01-udp.md) | Oyundan gelen baytların hangi pakete ait olduğunu nasıl anlarız? |
-| [02 · Oyuncu aracı](docs/02-oyuncu.md) | 22 araç arasından kendi hızımızı, vitesimizi ve gazımızı nasıl buluruz? |
-| [03 · Sürüş ve lastikler](docs/03-arac.md) | Dört tekerleğin değerleri ekranda nasıl doğru konuma gelir? |
-| [04 · Paketler ve olaylar](docs/04-paketler.md) | Aynı olay paketini farklı kodlar için nasıl okuruz? |
-| [05 · Anlık durum](docs/05-durum.md) | Farklı sıklıkta güncellenen veriler nasıl birleştirilir? |
-| [05B · Demo üretimi](docs/05b-demo.md) | Oyun olmadan aynı sürüşü nasıl tekrarlarız? |
-| [06 · Ham kayıt](docs/06-kayit.md) | Bir sürüşü zamanlamasıyla nasıl saklarız? |
-| [07 · Tur analizi](docs/07-analiz.md) | İki turun süre farkı nerede açılıyor? |
-| [08 · Testler](docs/08-test.md) | Otomatik testler neyi doğrular, oyunda neyi kontrol ederiz? |
-| [09 · Restart ve geri sarma](docs/09-restart.md) | Aynı numaralı iki denemenin karışmasını nasıl önleriz? |
-| [10 · Python sunucusu](docs/10-sunucu.md) | FastAPI ve WebSocket veriyi tarayıcıya nasıl taşır? |
-| [11 · React ve TypeScript](docs/11-panel.md) | Canlı grafik ve tur karşılaştırması nasıl çizilir? |
-| [12 · Pistler ve sektörler](docs/12-sektorler.md) | Sektör sınırlarını nereden alırız ve iki turun farkını nasıl ayırırız? |
-
-## Teknik başvuru
-
-- [Terminal komutları ve HTML raporu](docs/TERMINAL.md) · [Hazır örnek rapor](ornekler/Ornek-Rapor.html)
-- [Paketler, olaylar ve alan konumları](docs/ALANLAR.md) · [Uygulamadaki veri yapıları](layouts.py)
+| [01 · UDP and headers](docs/01-udp.md) | Identify a packet from its first bytes. |
+| [02 · Player car](docs/02-oyuncu.md) | Find your speed, gear and throttle among 22 cars. |
+| [03 · Driving inputs and tyres](docs/03-arac.md) | Map the four wheels to their positions on the car. |
+| [04 · Packets and events](docs/04-paketler.md) | Decode event details using the event code. |
+| [05 · Live state](docs/05-durum.md) | Combine packets that arrive at different rates. |
+| [05B · Demo generation](docs/05b-demo.md) | Reproduce the same drive without the game. |
+| [06 · Raw recordings](docs/06-kayit.md) | Store packets with their original timing. |
+| [07 · Lap analysis](docs/07-analiz.md) | Locate a time loss by comparing laps at the same distance. |
+| [08 · Testing](docs/08-test.md) | Separate automated checks from in-game testing. |
+| [09 · Restarts and rewinds](docs/09-restart.md) | Keep separate attempts at the same lap from mixing. |
+| [10 · Python server](docs/10-sunucu.md) | Send telemetry to the browser with FastAPI and WebSockets. |
+| [11 · React and TypeScript](docs/11-panel.md) | Plot live telemetry and lap comparisons. |
+| [12 · Tracks and sectors](docs/12-sektorler.md) | Read sector boundaries and calculate sector deltas. |
+| [13 · Interface language](docs/13-arayuz-dili.md) | Trace a label from the packet decoder to the dashboard and report. |

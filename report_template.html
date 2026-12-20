@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pitwall · $title · Tur analizi</title>
+<title>Pitwall · $title · Lap analysis</title>
 <style>
 :root{color-scheme:dark;--base:#0d141e;--panel:#131e2c;--fg:#f1f5fa;--muted:#a9bbd0;--grid:#304055;--ref:#59e4cb;--alt:#ffb765}
 *{box-sizing:border-box}
@@ -48,20 +48,20 @@ footer{font-size:14px;margin:22px 0}
 <body>
 <header><div class="brand"><b>//</b> PITWALL</div><span>$source</span></header>
 <main>
-<h1>$title · Tur analizi</h1>
-<div class="numbers"><span>Pist uzunluğu $length m</span><span>$count tur karşılaştırılabilir</span><span>$rejected paket reddedildi</span></div>
+<h1>$title · Lap analysis</h1>
+<div class="numbers"><span>Track length $length m</span><span>Eligible laps $count</span><span>Rejected packets $rejected</span></div>
 <div class="legend">$legend</div>
 <p>$note</p>
 $sectors
 $charts
 <div class="table">
-<h2>Tur dökümü</h2>
+<h2>Lap summary</h2>
 <table>
-<thead><tr><th>Tur</th><th>Süre</th><th>Lastik</th><th>En yüksek hız (km/sa)</th><th>Eşleşen örnek</th><th>Durum</th></tr></thead>
+<thead><tr><th>Lap</th><th>Time</th><th>Tyre</th><th>Top speed (km/h)</th><th>Matched samples</th><th>Status</th></tr></thead>
 <tbody>$rows</tbody>
 </table>
 </div>
 </main>
-<footer>Yatay eksen tur başlangıcından itibaren metreyi gösterir. Zaman farkı, iki turun ortak mesafe aralığında hesaplanır. Finiş farkı oyunun tur sürelerine dayanır.</footer>
+<footer>The horizontal axis shows metres from the start line. The time delta covers only the distance sampled on both laps. The finish gap uses the game’s lap times.</footer>
 </body>
 </html>

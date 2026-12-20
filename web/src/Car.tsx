@@ -1,6 +1,6 @@
-// Isı ve basınç değerlerinin arasındaki araç şeması. Ön kanat üstte.
+// The car sits between the tyre readings with its front wing at the top.
 export function Car({color}:{color:string}) {
-  return <svg className="car" viewBox="0 0 142 288" aria-label="Araç üstten görünüm" role="img">
+  return <svg className="car" viewBox="0 0 142 288" aria-label="Top view of the car" role="img">
     <defs>
       <linearGradient id="carbon">
         <stop stopColor="#21282e"/><stop offset=".25" stopColor="#464e58"/>

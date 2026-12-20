@@ -21,6 +21,6 @@ ID 11 ve 12 farklı araçlara ait olabilir. Başlıktaki `m_playerCarIndex` oyun
 
 Seans kimliği veya oyuncu değiştiğinde önbellek temizlenir. Bir turu geri sardığında hangi kayıtların korunacağını [zaman çizelgesi](09-restart.md) belirler.
 
-**Deney.** [Normal demoda](../KULLANIM.md#demo) **Lastik setleri** sekmesini aç. `Medium C3` takılıdır. İki `Soft C4` setinden biri hazır, diğeri kullanılamaz. Setin tek aşınma değeri ile dört tekerleğin ayrı ölçümlerinin neden farklı olabildiğini kaynak ID’lerinden açıkla.
+**Deney.** [Normal demoda](../KULLANIM.md#demo) **Tyre sets** sekmesini aç. `Medium C3` takılıdır. İki `Soft C4` setinden biri hazır, diğeri kullanılamaz. Setin tek aşınma değeri ile dört tekerleğin ayrı ölçümlerinin neden farklı olabildiğini kaynak ID’lerinden açıkla.
 
 [Sonraki ders · Demo üretimi](05b-demo.md) · [Ders dizini](../README.md)
