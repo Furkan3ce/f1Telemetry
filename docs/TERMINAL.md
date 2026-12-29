@@ -11,6 +11,7 @@ Open the project folder in File Explorer, type `powershell` in the address bar a
 | Live game | `.\Panel.cmd --game` |
 | Two clean laps | `.\Panel.cmd --demo` |
 | Restart demo | `.\Panel.cmd --restart` |
+| Monza demo | `.\Panel.cmd --monza` |
 | Run tests | `.\Panel.cmd --check` |
 | Replay a recording | `.\Panel.cmd .\ornekler\demo.pwl` |
 
@@ -31,6 +32,29 @@ For your own session, replace `.\ornekler\demo.pwl` with a file under `recording
 - Without `-o`, the report uses the recording’s base name and folder. Keep the `.pwl` for replay.
 - If the recording contains multiple sessions, the tool lists their UIDs. Add the one you want, for example `--session 1234`.
 - Open the [sample HTML report](../ornekler/Ornek-Rapor.html) in your browser. **Sectors** toggles the split table and chart markers together. For a closer look at one sector, use [Lap analysis](../KULLANIM.md#sectors).
+
+<a id="fastest"></a>
+## Export the fastest race lap against your lap
+
+```powershell
+.\.venv\Scripts\python.exe .\analyze.py .\ornekler\monza.pwl --f1-fastest 1 -o monza-comparison.html
+```
+
+The number after `--f1-fastest` is your recorded lap number. The tool looks up the fastest clean 2025 race lap for the recording’s track as A and uses your selected lap as B. The [Monza sample](../ornekler/Monza-2025.html) shows a finish gap of `+0.600 s`. With your own recording, choose a [valid, complete lap](../KULLANIM.md#analysis). Use only one of `--f1-fastest` and `--laps`. If the track has no race reference, the command explains why and leaves the output path untouched.
+
+<a id="queries"></a>
+## Inspect dashboard lap data
+
+While the dashboard is running at its default address, open a second PowerShell window.
+
+```powershell
+$laps = Invoke-RestMethod http://127.0.0.1:8765/api/laps
+$laps | Select-Object n,ms,tyre,issue,valid,splits,derivedS3
+$reference = Invoke-RestMethod http://127.0.0.1:8765/api/reference
+$reference.lap | Select-Object driver,n,ms,tyre,splits
+```
+
+The two-lap demo returns player times of `80000` and `81600` ms. With the Monza demo, the player time is `81501` ms and the reference is `NOR`, lap `53`, `80901` ms. If no reference is available, read `$reference.reason`.
 
 <a id="paket"></a>
 <a id="packets"></a>

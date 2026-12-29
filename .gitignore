@@ -6,6 +6,7 @@ __pycache__/
 *.pwl
 !ornekler/demo.pwl
 !ornekler/restart.pwl
+!ornekler/monza.pwl
 *.jsonl
 /recordings/
 /web/node_modules/

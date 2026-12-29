@@ -53,7 +53,8 @@ class DocumentationTest(unittest.TestCase):
         menu = re.findall(r"^if errorlevel (\d+) goto (\w+)$", dispatch, re.M)
         rows = dict(re.findall(r"^\| (\d+) \| ([^|]+?) \|", guide, re.M))
         labels = dict(re.findall(r"^echo +(\d+) +(.+?)(?: +- .*)?$", read("Panel.cmd"), re.M))
-        modes = {"game": "Live game", "demo": "Demo", "restart": "Restart demo", "check": "Run tests"}
+        modes = {"game": "Live game", "demo": "Demo", "restart": "Restart demo",
+                 "check": "Run tests", "monza": "Monza demo"}
         self.assertEqual(labels, {key: modes[mode] for key, mode in menu})
         self.assertEqual(rows, labels)
         tabs = re.search(r"const tabs\s*=\s*\[(.*?)\]", read("web/src/main.tsx"), re.S)
@@ -84,7 +85,8 @@ class DocumentationTest(unittest.TestCase):
         script = read("web/dist/" + bundle[1])
         guide = read("KULLANIM.md")
         for label in ("Live dashboard", "Lap analysis", "Tyre sets", "Record", "Stop",
-                      "Restart playback", "Sectors", "Full lap", "Time delta", "Throttle"):
+                      "Restart playback", "Sectors", "Full lap", "Time delta", "Throttle",
+                      "My laps", "F1 2025 fastest"):
             self.assertIn(label, script)
             self.assertIn(f"**{label}**", guide)
 

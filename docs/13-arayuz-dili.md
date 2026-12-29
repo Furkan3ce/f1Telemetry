@@ -17,4 +17,4 @@ Bazı metinler doğrudan sunucudan gelir. Örneğin [Lap.issue](../analyze.py) t
 
 **Deney.** [Restart demosunda](../KULLANIM.md#demo) **Lap restarted** mesajını izle. [session_state.py](../session_state.py) içinde bu mesajın hangi koşulda seçildiğini bul. Ardından [main.tsx](../web/src/main.tsx) içinde `d.event` değerinin nerede gösterildiğini incele. [Belge testlerinde](../tests/test_docs.py) paneldeki sekme adlarının kullanım kılavuzuyla nasıl karşılaştırıldığına bak.
 
-[Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md)
+[Sonraki ders · Gerçek yarış turu](14-gercek-tur.md) · [Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md)

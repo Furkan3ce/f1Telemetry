@@ -17,6 +17,7 @@ import uvicorn
 import capture
 from hud_data import Dashboard
 from protocol import HOST, DEFAULT_PORT
+from race_reference import fastest_lap, ReferenceUnavailable
 from send_demo import RATE, demo_groups
 
 ROOT = Path(__file__).resolve().parent
@@ -185,6 +186,17 @@ def create_app(args):
     @app.get("/api/laps")
     async def laps():
         return feed.data.laps()
+
+    @app.get("/api/reference")
+    async def reference():
+        # A separate request keeps the reference trace out of the 10 Hz feed.
+        run = feed.data.run
+        track, length = run.track, run.length
+        try:
+            lap = await asyncio.to_thread(fastest_lap, track, length)
+        except ReferenceUnavailable as error:
+            return {"trackId": track, "length": length, "reason": str(error)}
+        return {"trackId": track, "length": length, "lap": lap}
 
     @app.post("/api/{action}")
     async def control(action: str, request: Request):

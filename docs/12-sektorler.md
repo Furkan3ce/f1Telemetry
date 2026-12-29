@@ -50,6 +50,8 @@ boundaries = (s2, s3) if 0 < s2 < s3 < length else None
 
 Tüm turda eğri, aynı mesafede B’nin geçen süresinden A’nın geçen süresini çıkarır. Bir sektör seçtiğinde o sektörün girişindeki birikmiş farkı eğriden çıkarırız. Grafik, örneklenmiş telemetriyi kullandığı için son nokta ile karttaki zaman arasında küçük farklar olabilir.
 
+**F1 2025 fastest** görünümünde de grafik sınırları oyundan gelir. Gerçek yarışın sektör süreleri doğrudan veritabanından okunur. İki pistin ölçüm noktaları tam çakışmayabilir. [Mesafe eşleştirmesini incele](14-gercek-tur.md).
+
 **Deney.** Referans turunu değiştir. S2 farkı −1,600 saniyeye dönmeli. Ardından [restart demosunu](../KULLANIM.md#demo) izle. Geçersiz denemenin izleri temizlendiğinde iki tamamlanmış turun sektörleri normal demoyla aynı olmalı. [Otomatik testler](../tests/test_sectors.py) iki kayıt üzerinde bu sonucu kontrol eder.
 
 [Sonraki ders · Arayüz dili](13-arayuz-dili.md) · [Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md#sektorler)

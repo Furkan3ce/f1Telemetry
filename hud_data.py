@@ -77,7 +77,7 @@ class Dashboard:
             return result
         # Completed laps need session metadata even after the stream stops.
         if self.run.length:
-            result.update(track=TRACKS.get(self.run.track), length=self.run.length,
+            result.update(trackId=self.run.track, track=TRACKS.get(self.run.track), length=self.run.length,
                           boundaries=self.run.boundaries)
         if info := state.get(1, now):
             result.update(air=info.m_airTemperature, trackTemp=info.m_trackTemperature,

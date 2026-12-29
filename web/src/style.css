@@ -131,8 +131,15 @@ th {background:#1d2229;font-size:12px;color:#b4bfcc}
 .fitted {background:#bffc5008}
 .fitted td:last-child,.good {color:var(--lime)}
 .pickers {gap:20px;flex-wrap:wrap}
+.referenceRow {display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.referenceRow .switch button {gap:7px;min-height:28px}
+.referenceRow .switch button[aria-pressed=true] {background:#26341e;color:var(--lime)}
+.referenceRow .switch svg {width:14px;height:14px}
+.referenceRow .caption {line-height:1.55}
+.raceLap {display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:500 13px var(--mono)}
+.raceLap b {color:var(--lime)}
 .pickers label {color:var(--lime)}
-.pickers label+label {color:var(--purple)}
+.pickers label+label,.pickers .raceLap+label {color:var(--purple)}
 .pickers select {margin-left:8px;color:white;font:500 13px var(--mono)}
 .pickers strong {font:500 18px var(--mono);margin-left:auto}
 .pickers .caption {margin-left:auto}

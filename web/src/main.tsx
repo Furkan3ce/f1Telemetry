@@ -183,7 +183,7 @@ function App() {
       <Context d={d} show={show} toggle={tab===2?undefined:toggle}/>
       {note&&<div className="note" role="status">{note}</div>}
       {tab===0?<div className="dashboard"><Driving d={d}/><Timing d={d} show={show}/><LivePlot d={d} show={show}/><Tyres d={d} open={()=>setTab(2)}/></div>:
-        tab===1?<Analysis key={d.epoch} d={d} show={show}/>:<Inventory d={d}/>}
+        tab===1?<Analysis key={[d.epoch,d.trackId,d.length].join('/')} d={d} show={show}/>:<Inventory d={d}/>}
       <footer><span><Radio/>{d.mode==='game'?'UDP · '+d.port:d.mode==='demo'?'Simulation · 2 laps':'PWL · '+(d.demo?'Demo':'Replay')}</span>
         <span>{d.filename&&(d.recording?'● ':'')+d.filename}</span>
         <span>{d.count.toLocaleString('en-GB')} {d.count===1?'packet':'packets'} · {d.rejected} rejected</span></footer>

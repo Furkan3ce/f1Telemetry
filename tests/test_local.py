@@ -27,6 +27,17 @@ def run_cli(script, *args, expected=0):
 
 
 class LocalFlowTest(unittest.TestCase):
+    def test_f1_fastest_report_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "race.html"
+            args = ["analyze.py", ROOT / "ornekler" / "monza.pwl", "--f1-fastest", "1", "-o", output]
+            run_cli(*args, "--laps", "1", "2", expected=2)
+            self.assertFalse(output.exists())
+            run_cli(*args)
+            self.assertEqual(output.read_text(encoding="utf-8"),
+                             (ROOT / "ornekler" / "Monza-2025.html").read_text(encoding="utf-8"))
+            run_cli(*args, expected=2)
+
     def test_separate_udp_sender(self):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))

@@ -1,6 +1,6 @@
 # Ders 7 · Tur farkının nerede oluştuğunu bul
 
-[Normal demoyu](../KULLANIM.md#demo) bitir ve **Lap analysis** sekmesini aç. A turu referanstır. B’nin A’dan ne kadar önce veya sonra aynı noktaya ulaştığını karşılaştıracağız.
+[Normal demoyu](../KULLANIM.md#demo) bitir ve **Lap analysis → My laps** görünümünü aç. A turu referanstır. B’nin A’dan ne kadar önce veya sonra aynı noktaya ulaştığını karşılaştıracağız. **F1 2025 fastest** seçeneğinde A turu [gerçek yarış verisinden](14-gercek-tur.md) gelir.
 
 ## Karşılaştırmaya hangi turlar girer?
 

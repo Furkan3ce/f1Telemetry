@@ -13,6 +13,7 @@
 | [test_server.py](../tests/test_server.py) | Geçici UDP ve HTTP portlarında kayıt, WebSocket ve tekrar oynatma |
 | [test_sectors.py](../tests/test_sectors.py) | Pist kimlikleri, eksik sınırlar, sürelerin geçerliliği, sektör geçişleri ve rapor |
 | [test_docs.py](../tests/test_docs.py) | Kılavuzdaki menü, sürüm, yerel bağlantılar, komutlar, paket tabloları ve derlenmiş paneldeki İngilizce etiketler |
+| [test_reference.py](../tests/test_reference.py) | 24 pistte en hızlı temiz tur, mesafe ölçekleme, eksik veri ve Monza karşılaştırması |
 
 Örneğin ID 15’in son elemanının konumu `29 + 2 + 49 × 22 + 21 = 1130` bayttır. Satır ve sütunlar yer değiştirirse toplam boyut aynı kalabilir. Bu yüzden protokol testinde boyutun yanında alanın konumu da kontrol edilir.
 
@@ -22,7 +23,7 @@ Paneli bir kez kurduktan sonra proje klasöründe PowerShell aç. [check.py](../
 
 [Otomatik test takibini başlat](TERMINAL.md#watch).
 
-Otomatik testler oyunu veya tarayıcıyı açmaz. Arayüzü değiştirdiğinde [derleme adımlarını](11-panel.md) uygula. Normal demoda üç sekmeyi, restart demosunda hatalı denemenin temizlendiğini ayrıca kontrol et.
+Otomatik testler oyunu veya tarayıcıyı açmaz. Arayüzü değiştirdiğinde [derleme adımlarını](11-panel.md) uygula. Normal demoda üç sekmeyi, restart demosunda hatalı denemenin temizlendiğini ve [Monza demosunda](14-gercek-tur.md) farkın yalnızca S2’de oluştuğunu ayrıca kontrol et.
 
 ## Gerçek sürüş kontrolü
 

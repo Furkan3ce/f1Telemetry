@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo, useId } from 'react'
-import { Activity, ChartNoAxesCombined } from 'lucide-react'
-import { type Data, type Lap, clock } from './types'
+import { Activity, ChartNoAxesCombined, Flag } from 'lucide-react'
+import { type Data, type Lap, type RaceLap, type Reference, clock } from './types'
 
-type Line = {label:string;color:string;col:number;values:number[][];max:number;unit:string}
+type Line = {label:string;color:string;col:number;values:number[][];max:number;unit:string;binary?:boolean}
 type GraphProps = {lines:Line[];start:number;end:number;live?:boolean;low?:number;marks?:[number,number][]}
 const lime='var(--lime)', purple='var(--purple)'
 const signed = (n:number) => (n>0?'+':'')+n.toFixed(3)+' s'
@@ -17,6 +17,10 @@ function Graph({lines,start,end,live=false,low=0,marks=[]}:GraphProps) {
   const active=cursor!=null && lines[0].values.length>0 && cursor>=at(lines[0].values[0])
   const x = start + (cursor??0)*(end-start)/100
   const readout=active?lines.map(l=>{
+    if(l.binary) {
+      const sample=l.values.filter(p=>p[0]<=x).at(-1)
+      return l.label+' · '+(sample?sample[l.col]?'On':'Off':'—')
+    }
     const p=l.values.reduce((a,b)=>Math.abs(a[0]-x)<Math.abs(b[0]-x)?a:b)
     return l.label+' · '+(+p[l.col].toFixed(l.unit==='s'?3:1))+' '+l.unit
   }):[]
@@ -53,8 +57,13 @@ function Graph({lines,start,end,live=false,low=0,marks=[]}:GraphProps) {
         <defs><linearGradient id={id} x2="0" y2="1">
           <stop stopColor={lines[0].color} stopOpacity=".24"/><stop offset="1" stopColor={lines[0].color} stopOpacity=".01"/>
         </linearGradient></defs>
-        {lines.map(({values,max,col,color},i)=>{
-          const coords=values.map(p=>(at(p)*10).toFixed(2)+','+(300*(max-p[col])/(max-low)).toFixed(2)).join(' ')
+        {lines.map(({values,max,col,color,binary},i)=>{
+          const coords=values.map((p,j)=>{
+            const x=(at(p)*10).toFixed(2)
+            const xy=(v:number)=>x+','+(300*(max-v)/(max-low)).toFixed(2)
+            const previous=values[j-1]?.[col]
+            return binary&&j&&previous!==p[col]?xy(previous)+' '+xy(p[col]):xy(p[col])
+          }).join(' ')
           return values.length>1&&<g key={i}>
             {i===0&&low===0&&<polygon points={at(values[0])*10+',300 '+coords+' '+at(values[values.length-1])*10+',300'} fill={'url(#'+id+')'}/>}
             <polyline stroke={color} vectorEffect="non-scaling-stroke" strokeWidth={i===0?2.5:1.9} strokeLinejoin="round" fill="none" points={coords}/>
@@ -100,14 +109,14 @@ function delta(a:number[][],b:number[][]) {
 }
 
 // Interpolate boundaries between samples for display only.
-function within(points:number[][],start:number,end:number) {
+function within(points:number[][],start:number,end:number,binaryBrake=false) {
   const result:number[][]=[]
   for(let i=0;i<points.length;i++){
     const p=points[i],prev=points[i-1]
     for(const edge of [start,end]){
       if(prev && prev[0]<edge && edge<p[0]){
         const ratio=(edge-prev[0])/(p[0]-prev[0])
-        result.push(p.map((v,j)=>j?prev[j]+ratio*(v-prev[j]):edge))
+        result.push(p.map((v,j)=>j===0?edge:binaryBrake&&j===4?prev[j]:prev[j]+ratio*(v-prev[j])))
       }
     }
     if(p[0]>=start&&p[0]<=end) result.push(p)
@@ -117,9 +126,9 @@ function within(points:number[][],start:number,end:number) {
 }
 
 function SplitCards({first,second,edges,active,pick}:{
-  first:Lap;second?:Lap;edges:number[];active:number;pick:(n:number)=>void
+  first:Lap|RaceLap;second?:Lap;edges:number[];active:number;pick:(n:number)=>void
 }) {
-  const duration=(l:Lap,n:number)=>n?l.splits?.[n-1]:l.ms
+  const duration=(l:Lap|RaceLap,n:number)=>n?l.splits?.[n-1]:l.ms
   return <div className="splitCards" role="group" aria-label="Track section to display">
     {['Full lap','S1','S2','S3'].map((name,n)=>{
       const a=duration(first,n),b=second&&duration(second,n)
@@ -139,9 +148,31 @@ function SplitCards({first,second,edges,active,pick}:{
   </div>
 }
 
+function useReference(trackId?:number,length?:number) {
+  const [reference,setReference]=useState<Reference>()
+  useEffect(()=>{
+    if(trackId==null||!length) return
+    const request=new AbortController()
+    fetch('/api/reference',{signal:request.signal,cache:'no-store'}).then(async response=>{
+      if(!response.ok) throw Error()
+      const data:Reference=await response.json()
+      if(data.trackId!==trackId||data.length!==length) throw Error()
+      if(!request.signal.aborted) setReference(data)
+    }).catch(()=>{
+      if(!request.signal.aborted) setReference({trackId,length,reason:'Cannot load the race lap. Reopen Lap analysis to retry.'})
+    })
+    return ()=>request.abort()
+  },[trackId,length])
+  return reference
+}
+
 export function Analysis({d,show}:{d:Data;show:boolean}) {
   const [rows,setRows]=useState<Lap[]>([])
   const [a,pickA]=useState(0),[b,pickB]=useState(0)
+  const reference=useReference(d.trackId,d.length)
+  const [external,setExternal]=useState(false)
+  const [player,pickPlayer]=useState(0)
+  const race=external?reference?.lap:undefined
   const [metric,select]=useState(0)
   const [failed,fail]=useState(false)
   const [focus,pick]=useState(0)
@@ -155,16 +186,18 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
     return ()=>{active=false}
   },[key,d.ended,d.length])
   const ready=rows.filter(l=>l.points?.length)
-  const first=ready.find(l=>l.n===a)||[...ready].sort((x,y)=>x.ms-y.ms)[0]
-  const rest=ready.filter(l=>l!==first)
-  const second=rest.find(l=>l.n===b)||rest[rest.length-1]
+  const local=ready.find(l=>l.n===a)||[...ready].sort((x,y)=>x.ms-y.ms)[0]
+  const first=local&&(race||local)
+  const rest=race?ready:ready.filter(l=>l!==local)
+  const second=race?(ready.find(l=>l.n===player)||local):(rest.find(l=>l.n===b)||rest[rest.length-1])
+  useEffect(()=>{if(!second&&metric===3) select(0)},[second,metric])
   const length=d.length||first?.points?.at(-1)?.[0]||1
   const edges=d.boundaries?[0,...d.boundaries,length]:[0,length]
   const selected=show&&d.boundaries?focus:0
   const start=selected?edges[selected-1]:0, end=selected?edges[selected]:length
   const marks:[number,number][]=show&&d.boundaries?edges.slice(0,3).map((v,i)=>[v,i+1]):[]
   const samples=useMemo(()=>[first,second].filter(Boolean).map(l=>
-    selected?within(l.points!,start,end):l.points!),[first,second,selected,start,end])
+    selected?within(l.points!,start,end,l===race):l.points!),[first,second,selected,start,end,race])
   const diff=useMemo(()=>{
     if(samples.length<2 || samples.some(s=>s.length<2)) return []
     const values=delta(samples[0],samples[1])
@@ -175,8 +208,11 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
   const limit=Math.max(.2,Math.ceil(Math.max(0,...diff.map(p=>Math.abs(p[1])))*5)/5)
   const metrics=['Speed','Throttle','Brake','Time delta']
   const lines:Line[]=metric===3?[{label:selected?'S'+selected+' · B − A':'B − A',unit:'s',values:diff,col:1,color:purple,max:limit}]:
-    [first,second].filter(Boolean).map((l,i)=>({label:(i?'B':'A')+' · Lap '+l.n,color:i?purple:lime,
-        col:metric+2,max:metric?100:400,unit:metric?'%':'km/h',values:samples[i]}))
+    [first,second].filter(Boolean).map((l,i)=>{
+      const binary=l===race&&metric===2
+      return {label:!i&&race?'A · '+race.driver+' · Lap '+race.n:(i?'B':'A')+' · Lap '+l.n,color:i?purple:lime,
+        col:metric+2,max:metric?100:400,unit:binary?'On/off':metric?'%':'km/h',values:samples[i],binary}
+    })
   function picker(label:string,laps:Lap[],value:Lap,onChange:(n:number)=>void){
     return <label>{label} <select value={value.n} onChange={e=>onChange(+e.target.value)}>
       {laps.map(l=><option key={l.n} value={l.n}>Lap {l.n} · {clock(l.ms)}</option>)}</select></label>
@@ -185,17 +221,33 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
     <div className="top"><h2><ChartNoAxesCombined/>Lap analysis</h2><div className="switch">
       {metrics.map((m,i)=><button key={m} disabled={i===3&&!second} onClick={()=>select(i)} aria-pressed={metric===i}>{m}</button>)}
     </div></div>
+    <div className="referenceRow">
+      <div className="switch" role="group" aria-label="Reference source">
+        <button aria-pressed={!race} onClick={()=>setExternal(false)}>My laps</button>
+        <button aria-pressed={!!race} disabled={!reference?.lap} onClick={()=>setExternal(true)}>
+          <Flag aria-hidden="true"/>F1 2025 fastest
+        </button>
+      </div>
+      <span className="caption" role="status">{reference?.lap?
+        race?'Grand Prix race · Approximate distance alignment. Sector cards use recorded times.':
+        '2025 race · '+reference.lap.driver+' · '+clock(reference.lap.ms):
+        reference?.reason||(!d.length?'Waiting for track data.':'Loading race lap…')}</span>
+    </div>
     {failed?<p>Could not load laps. Check your connection and reopen this tab.</p>:first?<>
-      <div className="pickers">{picker('A',ready,first,pickA)}{second&&picker('B',rest,second,pickB)}
-        {show?<span className="caption">{second?'B − A · A positive delta means B is slower.':'Select a sector to zoom in.'}</span>:
+      <div className="pickers">{race?
+        <span className="raceLap"><b>A</b> {race.driver} · Lap {race.n} · {clock(race.ms)}{race.tyre?' · '+race.tyre:''}</span>:
+        picker('A',ready,local,pickA)}
+        {second&&picker('B',rest,second,race?pickPlayer:pickB)}
+        {show?<span className="caption">{race?'B − A · Positive means your lap is slower.':second?'B − A · A positive delta means B is slower.':'Select a sector to zoom in.'}</span>:
           second&&<strong className={second.ms>first.ms?'bad':'good'}>B − A &nbsp; {signed((second.ms-first.ms)/1000)}</strong>}</div>
       {show&&<SplitCards first={first} second={second} edges={edges} active={selected} pick={pick}/>}
       {show&&!d.boundaries&&<p>Sector distances are missing or invalid. Only the full lap is available.</p>}
       {show&&(first.derivedS3||second?.derivedS3)&&<p>* No session history received. S3 is calculated as lap time minus S1 and S2.</p>}
+      {race&&metric===2&&<p>The race trace shows brake on (100) or off (0). Your trace shows pedal input in percent.</p>}
       {lines.every(l=>l.values.length>1)?<Graph key={selected} lines={lines} start={start} end={end}
         marks={marks.filter(([p])=>p<end)} low={metric===3?-limit:0}/>:<p>Too few matching samples in this section.</p>}
       <p aria-live="polite">{!second?'Complete a second valid lap to compare A and B.':selected?
-        'S'+selected+' · '+metersLabel(start)+'–'+metersLabel(end)+' m. '+(metric===3?'The curve resets at sector entry. The cards use the game’s timing data.':'Switch metrics to inspect the same section.'):
+        'S'+selected+' · '+metersLabel(start)+'–'+metersLabel(end)+' m. '+(metric===3?'The curve resets at sector entry. The cards use recorded split times.':'Switch metrics to inspect the same section.'):
         show?'Select a sector to zoom in. Select Full lap to see the entire circuit.':'Laps are aligned by distance. A positive delta means B is slower.'}</p>
     </>:<p>Waiting for a complete, valid lap. The chart appears once the lap time is confirmed.</p>}
     <div className="scroll"><table><thead><tr><th>Lap</th><th>Time</th><th>Compound</th><th>Analysis</th></tr></thead>

@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import capture
 from protocol import CAR_COUNT, decode, event_details, player_sample
+from race_reference import fastest_lap
 from terminal_view import TRACKS, compound, lap_time
 from timeline import Timeline
 
@@ -257,14 +258,13 @@ def chart(title, unit, series, length, low, high, boundaries=None):
     return "".join(parts)
 
 
-def split_summary(run, selected):
-    if not selected:
+def split_summary(run, laps, names):
+    if not laps:
         return ""
-    laps = [run.laps[n] for n in selected]
     edges = (0, *run.boundaries, run.length) if run.boundaries else None
-    labels = ["Sector", "Distance"] + [f"Lap {n}" for n in selected]
+    labels = ["Sector", "Distance", *names]
     if len(laps) == 2:
-        labels.append(f"Lap {selected[1]} − Lap {selected[0]}")
+        labels.append(f"{names[1]} − {names[0]}")
     parts = ['<input id="showSectors" type="checkbox" checked>',
              '<label for="showSectors">Sectors</label>',
              '<div class="table splitSummary"><table><thead><tr>',
@@ -289,10 +289,14 @@ def split_summary(run, selected):
     return "".join(parts)
 
 
-def render(run, selected, title, source, rejected):
+def render(run, selected, title, source, rejected, *, f1_fastest=None):
     laps = sorted(run.laps.items())
     usable = [n for n, lap in laps if not lap.issue(run.length)]
-    if selected:
+    if f1_fastest is not None:
+        if selected or f1_fastest not in usable:
+            raise ValueError(f"Choose one complete, valid player lap from {usable}.")
+        selected = [f1_fastest]
+    elif selected:
         if len(set(selected)) != 2 or not set(selected).issubset(usable):
             raise ValueError(f"Choose two different complete, valid laps from {usable}.")
     elif usable:
@@ -303,26 +307,47 @@ def render(run, selected, title, source, rejected):
 
     charts, legend, rows = [], [], []
     selected_laps = [run.laps[n] for n in selected]
+    names = [f"Lap {n}" for n in selected]
+    if f1_fastest is not None:
+        race = fastest_lap(run.track, run.length)
+        names = [f"A · {race.driver} 2025 · Lap {race.n}", f"B · Lap {f1_fastest}"]
+        selected_laps.insert(0, Lap(time_ms=race.ms, history=race.splits, tyre=race.tyre or "—",
+                                    points=[Point(*p, p[1] / 1000) for p in race.points]))
     note = "Record two complete, valid laps to see the time delta chart."
-    for idx, n in enumerate(selected):
-        lap = run.laps[n]
-        legend.append(f'<span class="key{idx}">Lap {n} · {lap_time(lap.time_ms)} · {lap.tyre}</span>')
+    for idx, lap in enumerate(selected_laps):
+        legend.append(f'<span class="key{idx}">{names[idx]} · {lap_time(lap.time_ms)} · {escape(lap.tyre)}</span>')
     if selected:
         for field_name, label, unit in (("speed", "Speed", "km/h"), ("throttle", "Throttle", "%"), ("brake", "Brake", "%")):
             series = [[(p.distance, getattr(p, field_name)) for p in lap.points] for lap in selected_laps]
+            if field_name == "brake" and f1_fastest is not None:
+                # Preserve on/off transitions instead of interpolating pedal pressure.
+                samples = series[0]
+                steps = [samples[0]]
+                for (_, previous), (distance, value) in zip(samples, samples[1:]):
+                    if previous != value:
+                        steps.append((distance, previous))
+                    steps.append((distance, value))
+                series[0] = steps
+                label, unit = "Brake", "A on/off · B %"
             cap = 100
             if field_name == "speed":
                 cap = max(40, math.ceil(max(v for line in series for _, v in line) / 40) * 40)
             charts.append(chart(label, unit, series, run.length, 0, cap, run.boundaries))
-    if len(selected) == 2:
+    if len(selected_laps) == 2:
         first, second = selected_laps
         delta = time_delta(first.points, second.points)
         bound = max(0.1, math.ceil(max(abs(v) for _, v in delta) * 10) / 10)
-        charts.insert(1, chart(f"Time delta · Lap {selected[1]} − Lap {selected[0]}", "s",
+        charts.insert(1, chart(f"Time delta · {names[1]} − {names[0]}", "s",
                                [delta], run.length, -bound, bound, run.boundaries))
         gap = (second.time_ms - first.time_ms) / 1000
-        note = (f"Finish gap {gap:+.3f} s. A positive delta means lap {selected[1]} reached "
-                f"the same distance later than lap {selected[0]}.")
+        if f1_fastest is not None:
+            note = (f"Finish gap {gap:+.3f} s. Positive means your lap was slower than the fastest "
+                    "2025 Grand Prix race lap. The race trace is scaled to the game track length. "
+                    "Sector cards use recorded times. Race braking is on (100) or off (0). "
+                    "Race data from TracingInsights / FastF1.")
+        else:
+            note = (f"Finish gap {gap:+.3f} s. A positive delta means lap {selected[1]} reached "
+                    f"the same distance later than lap {selected[0]}.")
     elif not selected:
         note = "No laps qualify for comparison. Check the status of each lap in the table below."
 
@@ -333,7 +358,7 @@ def render(run, selected, title, source, rejected):
     template = Template(Path(__file__).with_name("report_template.html").read_text(encoding="utf-8"))
     return template.substitute(title=escape(title), source=escape(source), legend="".join(legend),
                                count=len(usable), length=run.length or "—", rejected=rejected,
-                               note=note, sectors=split_summary(run, selected),
+                               note=note, sectors=split_summary(run, selected_laps, names),
                                charts="".join(charts), rows="".join(rows))
 
 
@@ -341,7 +366,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("recording", type=Path)
     parser.add_argument("-o", "--output", type=Path, help="New HTML file")
-    parser.add_argument("--laps", nargs=2, type=int, metavar=("REFERENCE", "LAP"))
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--laps", nargs=2, type=int, metavar=("REFERENCE", "LAP"))
+    selection.add_argument("--f1-fastest", type=int, metavar="LAP",
+                           help="Compare the 2025 race fastest lap (A) with a recorded player lap (B)")
     parser.add_argument("--session", type=int, help="Session UID")
     args = parser.parse_args()
     try:
@@ -356,7 +384,8 @@ def main():
         run = runs[uid]
         label = "DEMO · SYNTHETIC" if demo else "LOCAL RECORDING"
         track = TRACKS.get(run.track, "Demo circuit" if demo else "Unknown track")
-        page = render(run, args.laps, track, f"{label} / {args.recording.name} / UID {uid}", rejected)
+        page = render(run, args.laps, track, f"{label} / {args.recording.name} / UID {uid}", rejected,
+                      f1_fastest=args.f1_fastest)
         output = args.output or args.recording.with_suffix(".html")
         with output.open("x", encoding="utf-8") as file:
             file.write(page)

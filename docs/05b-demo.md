@@ -14,6 +14,7 @@ Her tur 160 kare sürer. Saniyede 20 kareyle bir tur yaklaşık 8 saniyede oynar
 |---|---|---|
 | Panel menüsü 2 | `demo_groups` → `Feed.playback` | Arayüz ve analiz |
 | Panel menüsü 3 | [restart.pwl](../ornekler/restart.pwl) → `Feed.playback` | Hatalı denemeyi temizleme ve kayıt okuma |
+| Panel menüsü 5 | [monza.pwl](../ornekler/monza.pwl) → `Feed.playback` | Tek sentetik turu [gerçek yarış turuyla karşılaştırma](14-gercek-tur.md) |
 | [Terminal demosu](TERMINAL.md#paket) | Geçici UDP portu → `demo_packets` | Yerel soket ve paket çözme |
 | [Sunucu testi](08-test.md) | UDP → `Feed.live` → WebSocket | Kayıt, tekrar oynatma ve panel verisi |
 

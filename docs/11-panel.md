@@ -8,6 +8,7 @@
 2. [main.tsx](../web/src/main.tsx) içindeki `useFeed` WebSocket mesajını React durumuna yazar. Bağlantı koparsa veriyi temizler ve tekrar bağlanmayı dener.
 3. `Driving` araç verilerini, `Timing` tur sürelerini, `Tyres` dört tekerleği [araç çiziminin](../web/src/Car.tsx) çevresinde gösterir. `Inventory` lastik setlerini listeler.
 4. [Plots.tsx](../web/src/Plots.tsx) içindeki `LivePlot` zaman eksenini, `Analysis` mesafe eksenini hazırlar. `Graph` seçilen serileri çizer. [style.css](../web/src/style.css) kartları ekran genişliğine göre düzenler.
+5. `useReference` etkin pistin yarış turunu ister. `RaceLap` tipi gerçek pilotun kodunu taşır. **F1 2025 fastest** seçiliyse bu tur A olur. [Ders 14](14-gercek-tur.md) fren eğrisinin neden basamaklı çizildiğini açıklar.
 
 ## İki turu aynı noktada karşılaştır
 

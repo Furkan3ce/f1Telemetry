@@ -28,16 +28,13 @@ Demo veya kayıt ilk tarayıcı bağlandığında başlar. Duraklatma oynatma sa
 
 ## Tur verisini sorgula
 
-[Normal demo](../KULLANIM.md#demo) bitince komut penceresini açık bırak. Varsayılan adresle çalışan panel için ikinci bir PowerShell penceresinde şu sorguyu çalıştır.
-
-```powershell
-$turlar = Invoke-RestMethod http://127.0.0.1:8765/api/laps
-$turlar | Select-Object n,ms,tyre,issue,valid,splits,derivedS3
-```
+[Normal demo](../KULLANIM.md#demo) bitince komut penceresini açık bırak ve [tur verisi sorgularını](TERMINAL.md#queries) çalıştır.
 
 İki satırda `ms` değerleri 80000 ve 81600, `valid` değerleri doğru olmalı. Canlı WebSocket iletisinde tur özetleri bulunur. Ayrıntılı sorgu uygun turların noktalarını da verir. Uzun turlar tarayıcı için yaklaşık 800 noktaya seyreltilir. [HTML raporu](TERMINAL.md#rapor) tüm eşleşmiş noktaları kullanır.
 
 Uygun bir turda `splits` üç sektör süresini milisaniye olarak içerir. `derivedS3` üçüncü süre hesaplandığında doğrudur. WebSocket mesajında `boundaries` pistteki iki sınırı metreyle, `crossings` yakın zamandaki geçişleri oynatma veya canlı yayın saatiyle taşır.
+
+`GET /api/reference` etkin pistin kimliğini ve uzunluğunu kullanarak [gerçek yarış turunu](14-gercek-tur.md) ayrı getirir. Böylece aynı referans noktalarını her WebSocket mesajında yeniden göndermeyiz. Normal demodaki pist kurgusal olduğu için bu sorgu `reason` alanında açıklama döndürür.
 
 **Deney.** [Sunucu testinde](../tests/test_server.py) bir kaydın nasıl başlatıldığını, UDP mesajlarının nasıl gönderildiğini ve aynı kaydın nasıl yeniden açıldığını incele. Test kendi geçici portlarını seçer.
 

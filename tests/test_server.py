@@ -74,6 +74,28 @@ class ServerTest(unittest.TestCase):
         with urlopen(request, timeout=3) as response:
             self.assertEqual(response.status, 200)
 
+    def test_reference_tracks_the_active_session(self):
+        from send_demo import make_packet
+        with tempfile.TemporaryDirectory() as tmp, self.serve(tmp) as ws:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+                for frame, track in enumerate((11, 40, 0), 1):
+                    packet = make_packet(1, frame, 0)
+                    packet.m_trackId, packet.m_trackLength = track, 5000
+                    sender.sendto(bytes(packet), self.address)
+                    state = wait_for(ws, lambda d: d.get("trackId") == track)
+                    self.assertNotIn("points", state)
+                    with urlopen(self.base + "/api/reference", timeout=3) as response:
+                        data = json.load(response)
+                    self.assertEqual((data["trackId"], data["length"]), (track, 5000))
+                    if track == 40:
+                        self.assertNotIn("lap", data)
+                        self.assertIn("Reverse", data["reason"])
+                    else:
+                        self.assertEqual(data["lap"]["ms"], 80901 if track == 11 else 82167)
+                        self.assertEqual(data["lap"]["points"][-1][0], 5000)
+                    with urlopen(self.base + "/api/laps", timeout=3) as response:
+                        self.assertEqual(json.load(response), [])
+
     def test_udp_record_restart_playback(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.serve(tmp) as ws:

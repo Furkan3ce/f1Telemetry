@@ -27,6 +27,23 @@ Use the ID column to [inspect a single packet](TERMINAL.md#packets). For example
 
 For [sector comparisons](../KULLANIM.md#sectors), Pitwall reads track boundaries from [PacketSessionData](#packetsessiondata), live crossings from [LapData](#lapdata) and confirmed splits from [LapHistoryData](#laphistorydata). The [track ID table and worked example](12-sektorler.md) are in Turkish.
 
+<a id="reference"></a>
+## Real race reference
+
+[race_reference.py](../race_reference.py) opens [F1_2025.sqlite](../reference/F1_2025.sqlite) read-only. The session packet supplies `m_trackId` and `m_trackLength`. Only the 24 standard 2025 race layouts match. The application reads `role = 'fastest'` and `clean = 1`. The database excludes first laps, pit laps, deleted or disqualified laps, non-green track conditions and inaccurate timing from its clean sample.
+
+| Response field | Meaning |
+|---|---|
+| `trackId`, `length` | Active game track ID and length in metres |
+| `lap.driver`, `lap.n`, `lap.tyre` | Race driver code, race lap number and compound when known |
+| `lap.ms`, `lap.splits` | Recorded lap and individual sector times in milliseconds |
+| `lap.points` | Each sample contains distance in game metres, elapsed ms, km/h, throttle % and a brake switch displayed as 0 or 100 |
+| `reason` | Explanation when the reference is unavailable |
+
+The [dashboard query](TERMINAL.md#queries) uses `GET /api/reference` separately from player laps. The `pitwall_points` view keeps usable samples, normalises distance to lap progress and scales elapsed time to the recorded finish time. The chart multiplies progress by game track length. Its sector markers come from the game. The two sets of recorded sector times remain independent of this alignment.
+
+The source is [TracingInsights’ 2025 race data](https://github.com/TracingInsights/2025/tree/dfb3ea3) based on FastF1. The bundled database contains the source notes and Apache 2.0 licence in `metadata`. The Monza demo adapts this trace to simulate a player losing 600 ms in the second sector. [Read the analysis guide](../KULLANIM.md#fastest).
+
 ## Event codes
 
 Packet ID 3 reserves 12 bytes for event details. The event code determines how many bytes to read. For example, `SGSV` uses the first five.
