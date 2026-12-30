@@ -12,6 +12,7 @@ Open the project folder in File Explorer, type `powershell` in the address bar a
 | Two clean laps | `.\Panel.cmd --demo` |
 | Restart demo | `.\Panel.cmd --restart` |
 | Monza demo | `.\Panel.cmd --monza` |
+| Session library without UDP | `.\Panel.cmd --library` |
 | Run tests | `.\Panel.cmd --check` |
 | Replay a recording | `.\Panel.cmd .\ornekler\demo.pwl` |
 
@@ -55,6 +56,24 @@ $reference.lap | Select-Object driver,n,ms,tyre,splits
 ```
 
 The two-lap demo returns player times of `80000` and `81600` ms. With the Monza demo, the player time is `81501` ms and the reference is `NOR`, lap `53`, `80901` ms. If no reference is available, read `$reference.reason`.
+
+<a id="library"></a>
+## Inspect a saved pair
+
+Start `.\Panel.cmd --library` and run these commands in another PowerShell window. Use the database lap IDs from the response. Both example laps have the same in-game lap number.
+
+```powershell
+$url = 'http://127.0.0.1:8765/api/library'
+$library = Invoke-RestMethod $url
+$library.problems
+$samples = $library.sessions | Where-Object { $_.sample }
+$a = ($samples | Where-Object { $_.file -eq 'monza.pwl' }).laps[0].id
+$b = ($samples | Where-Object { $_.file -eq 'monza-practice.pwl' }).laps[0].id
+$pair = Invoke-RestMethod "$url/compare?a=$a&b=$b"
+$pair.second.ms - $pair.first.ms
+```
+
+Expect `600` milliseconds. Omit `a` to use the fastest supported 2025 race lap as A. To download a full report, use [Export HTML](../KULLANIM.md#library). The [field reference](ALANLAR.md#library) explains which values come from the index.
 
 <a id="paket"></a>
 <a id="packets"></a>

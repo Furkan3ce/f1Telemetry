@@ -166,6 +166,55 @@ function useReference(trackId?:number,length?:number) {
   return reference
 }
 
+export function MetricSwitch({metric,select,paired}:{
+  metric:number;select:(i:number)=>void;paired:boolean
+}) {
+  const metrics=['Speed','Throttle','Brake','Time delta']
+  return <div className="switch">
+      {metrics.map((m,i)=><button key={m} disabled={i===3&&!paired} onClick={()=>select(i)} aria-pressed={metric===i}>{m}</button>)}
+    </div>
+}
+
+export function LapCharts({first,second,length,boundaries,show,metric}:{
+  first:Lap|RaceLap;second?:Lap;length:number;boundaries?:[number,number]|null;show:boolean;metric:number
+}) {
+  const race='driver' in first?first:undefined
+  const [focus,pick]=useState(0)
+  useEffect(()=>{if(!show||!boundaries) pick(0)},[show,!!boundaries])
+  const edges=boundaries?[0,...boundaries,length]:[0,length]
+  const selected=show&&boundaries?focus:0
+  const start=selected?edges[selected-1]:0, end=selected?edges[selected]:length
+  const marks:[number,number][]=show&&boundaries?edges.slice(0,3).map((v,i)=>[v,i+1]):[]
+  const laps=useMemo(()=>second?[first,second]:[first],[first,second])
+  const samples=useMemo(()=>laps.map(l=>
+    selected?within(l.points!,start,end,l===race):l.points!),[laps,selected,start,end,race])
+  const diff=useMemo(()=>{
+    if(samples.length<2 || samples.some(s=>s.length<2)) return []
+    const values=delta(samples[0],samples[1])
+    // In sector view, subtract the time delta accumulated in earlier sectors.
+    const base=start>0&&values.length?values[0][1]:0
+    return values.map(([x,v])=>[x,+(v-base).toFixed(3)])
+  },[samples,start])
+  const limit=Math.max(.2,Math.ceil(Math.max(0,...diff.map(p=>Math.abs(p[1])))*5)/5)
+  const lines:Line[]=metric===3?[{label:selected?'S'+selected+' · B − A':'B − A',unit:'s',values:diff,col:1,color:purple,max:limit}]:
+    laps.map((l,i)=>{
+      const binary=l===race&&metric===2
+      return {label:!i&&race?'A · '+race.driver+' · Lap '+race.n:(i?'B':'A')+' · Lap '+l.n,color:i?purple:lime,
+        col:metric+2,max:metric?100:400,unit:binary?'On/off':metric?'%':'km/h',values:samples[i],binary}
+    })
+  return <>
+      {show&&<SplitCards first={first} second={second} edges={edges} active={selected} pick={pick}/>}
+      {show&&!boundaries&&<p>Sector distances are missing or invalid. Only the full lap is available.</p>}
+      {show&&(first.derivedS3||second?.derivedS3)&&<p>* No session history received. S3 is calculated as lap time minus S1 and S2.</p>}
+      {race&&metric===2&&<p>The race trace shows brake on (100) or off (0). Your trace shows pedal input in percent.</p>}
+      {lines.every(l=>l.values.length>1)?<Graph key={selected} lines={lines} start={start} end={end}
+        marks={marks.filter(([p])=>p<end)} low={metric===3?-limit:0}/>:<p>Too few matching samples in this section.</p>}
+      <p aria-live="polite">{!second?'Complete a second valid lap to compare A and B.':selected?
+        'S'+selected+' · '+metersLabel(start)+'–'+metersLabel(end)+' m. '+(metric===3?'The curve resets at sector entry. The cards use recorded split times.':'Switch metrics to inspect the same section.'):
+        show?'Select a sector to zoom in. Select Full lap to see the entire circuit.':'Laps are aligned by distance. A positive delta means B is slower.'}</p>
+  </>
+}
+
 export function Analysis({d,show}:{d:Data;show:boolean}) {
   const [rows,setRows]=useState<Lap[]>([])
   const [a,pickA]=useState(0),[b,pickB]=useState(0)
@@ -175,9 +224,7 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
   const race=external?reference?.lap:undefined
   const [metric,select]=useState(0)
   const [failed,fail]=useState(false)
-  const [focus,pick]=useState(0)
   const key=JSON.stringify(d.laps?.map(l=>[l.n,l.ms,l.valid,l.splits,l.derivedS3]))
-  useEffect(()=>{if(!show||!d.boundaries) pick(0)},[show,!!d.boundaries])
   useEffect(()=>{
     let active=true
     fetch('/api/laps').then(r=>{if(!r.ok) throw Error();return r.json()}).then(laps=>{
@@ -192,35 +239,13 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
   const second=race?(ready.find(l=>l.n===player)||local):(rest.find(l=>l.n===b)||rest[rest.length-1])
   useEffect(()=>{if(!second&&metric===3) select(0)},[second,metric])
   const length=d.length||first?.points?.at(-1)?.[0]||1
-  const edges=d.boundaries?[0,...d.boundaries,length]:[0,length]
-  const selected=show&&d.boundaries?focus:0
-  const start=selected?edges[selected-1]:0, end=selected?edges[selected]:length
-  const marks:[number,number][]=show&&d.boundaries?edges.slice(0,3).map((v,i)=>[v,i+1]):[]
-  const samples=useMemo(()=>[first,second].filter(Boolean).map(l=>
-    selected?within(l.points!,start,end,l===race):l.points!),[first,second,selected,start,end,race])
-  const diff=useMemo(()=>{
-    if(samples.length<2 || samples.some(s=>s.length<2)) return []
-    const values=delta(samples[0],samples[1])
-    // In sector view, subtract the time delta accumulated in earlier sectors.
-    const base=start>0&&values.length?values[0][1]:0
-    return values.map(([x,v])=>[x,+(v-base).toFixed(3)])
-  },[samples,start])
-  const limit=Math.max(.2,Math.ceil(Math.max(0,...diff.map(p=>Math.abs(p[1])))*5)/5)
-  const metrics=['Speed','Throttle','Brake','Time delta']
-  const lines:Line[]=metric===3?[{label:selected?'S'+selected+' · B − A':'B − A',unit:'s',values:diff,col:1,color:purple,max:limit}]:
-    [first,second].filter(Boolean).map((l,i)=>{
-      const binary=l===race&&metric===2
-      return {label:!i&&race?'A · '+race.driver+' · Lap '+race.n:(i?'B':'A')+' · Lap '+l.n,color:i?purple:lime,
-        col:metric+2,max:metric?100:400,unit:binary?'On/off':metric?'%':'km/h',values:samples[i],binary}
-    })
   function picker(label:string,laps:Lap[],value:Lap,onChange:(n:number)=>void){
     return <label>{label} <select value={value.n} onChange={e=>onChange(+e.target.value)}>
       {laps.map(l=><option key={l.n} value={l.n}>Lap {l.n} · {clock(l.ms)}</option>)}</select></label>
   }
   return <article className="wide">
-    <div className="top"><h2><ChartNoAxesCombined/>Lap analysis</h2><div className="switch">
-      {metrics.map((m,i)=><button key={m} disabled={i===3&&!second} onClick={()=>select(i)} aria-pressed={metric===i}>{m}</button>)}
-    </div></div>
+    <div className="top"><h2><ChartNoAxesCombined/>Lap analysis</h2>
+      <MetricSwitch metric={metric} select={select} paired={!!second}/></div>
     <div className="referenceRow">
       <div className="switch" role="group" aria-label="Reference source">
         <button aria-pressed={!race} onClick={()=>setExternal(false)}>My laps</button>
@@ -240,15 +265,8 @@ export function Analysis({d,show}:{d:Data;show:boolean}) {
         {second&&picker('B',rest,second,race?pickPlayer:pickB)}
         {show?<span className="caption">{race?'B − A · Positive means your lap is slower.':second?'B − A · A positive delta means B is slower.':'Select a sector to zoom in.'}</span>:
           second&&<strong className={second.ms>first.ms?'bad':'good'}>B − A &nbsp; {signed((second.ms-first.ms)/1000)}</strong>}</div>
-      {show&&<SplitCards first={first} second={second} edges={edges} active={selected} pick={pick}/>}
-      {show&&!d.boundaries&&<p>Sector distances are missing or invalid. Only the full lap is available.</p>}
-      {show&&(first.derivedS3||second?.derivedS3)&&<p>* No session history received. S3 is calculated as lap time minus S1 and S2.</p>}
-      {race&&metric===2&&<p>The race trace shows brake on (100) or off (0). Your trace shows pedal input in percent.</p>}
-      {lines.every(l=>l.values.length>1)?<Graph key={selected} lines={lines} start={start} end={end}
-        marks={marks.filter(([p])=>p<end)} low={metric===3?-limit:0}/>:<p>Too few matching samples in this section.</p>}
-      <p aria-live="polite">{!second?'Complete a second valid lap to compare A and B.':selected?
-        'S'+selected+' · '+metersLabel(start)+'–'+metersLabel(end)+' m. '+(metric===3?'The curve resets at sector entry. The cards use recorded split times.':'Switch metrics to inspect the same section.'):
-        show?'Select a sector to zoom in. Select Full lap to see the entire circuit.':'Laps are aligned by distance. A positive delta means B is slower.'}</p>
+      <LapCharts first={first} second={second} length={length} boundaries={d.boundaries}
+        show={show} metric={metric}/>
     </>:<p>Waiting for a complete, valid lap. The chart appears once the lap time is confirmed.</p>}
     <div className="scroll"><table><thead><tr><th>Lap</th><th>Time</th><th>Compound</th><th>Analysis</th></tr></thead>
       <tbody>{rows.map(l=><tr key={l.n}><td>{l.n}</td><td>{clock(l.ms||undefined)}</td><td>{l.tyre}</td><td>{l.issue||'Ready'}</td></tr>)}</tbody>

@@ -7,8 +7,10 @@
 1. [types.ts](../web/src/types.ts) içinde `Data`, `Wheel`, `Tyre` ve `Lap` tiplerini bul. Örneğin `speed?` alanı paket beklenirken bulunmayabilir. `d.speed ?? '—'` ifadesi gerçek sıfır hızını korur.
 2. [main.tsx](../web/src/main.tsx) içindeki `useFeed` WebSocket mesajını React durumuna yazar. Bağlantı koparsa veriyi temizler ve tekrar bağlanmayı dener.
 3. `Driving` araç verilerini, `Timing` tur sürelerini, `Tyres` dört tekerleği [araç çiziminin](../web/src/Car.tsx) çevresinde gösterir. `Inventory` lastik setlerini listeler.
-4. [Plots.tsx](../web/src/Plots.tsx) içindeki `LivePlot` zaman eksenini, `Analysis` mesafe eksenini hazırlar. `Graph` seçilen serileri çizer. [style.css](../web/src/style.css) kartları ekran genişliğine göre düzenler.
+4. [Plots.tsx](../web/src/Plots.tsx) içindeki `LivePlot` zaman eksenini, `LapCharts` mesafe eksenini hazırlar. `Graph` seçilen serileri çizer. [style.css](../web/src/style.css) kartları ekran genişliğine göre düzenler.
 5. `useReference` etkin pistin yarış turunu ister. `RaceLap` tipi gerçek pilotun kodunu taşır. **F1 2025 fastest** seçiliyse bu tur A olur. [Ders 14](14-gercek-tur.md) fren eğrisinin neden basamaklı çizildiğini açıklar.
+
+6. [Sessions.tsx](../web/src/Sessions.tsx) içindeki `TrackLibrary` pist ve tur seçimini tutar. `Comparison` iki turu sunucudan alır ve **Lap analysis** ile aynı `LapCharts` bileşenine verir. [sessions.css](../web/src/sessions.css) dar ekranda seçim kutularını alt alta dizer.
 
 ## İki turu aynı noktada karşılaştır
 

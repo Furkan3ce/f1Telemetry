@@ -13,6 +13,16 @@ def finite(value, digits=1):
     return round(value, digits) if math.isfinite(value) else None
 
 
+def lap_points(lap):
+    """Keep the live and archived chart resolution identical, including the last sample."""
+    stride = max(1, math.ceil(len(lap.points) / 800))
+    points = lap.points[::stride]
+    if points[-1] != lap.points[-1]:
+        points.append(lap.points[-1])
+    return [[round(p.distance, 2), p.ms, p.speed, round(p.throttle), round(p.brake)]
+            for p in points]
+
+
 class Dashboard:
     def __init__(self):
         self.state = SessionState()
@@ -135,11 +145,6 @@ class Dashboard:
             if lap.time_ms and row["valid"]:
                 row.update(splits=lap.splits(), derivedS3=lap.derived_s3)
             if detail and not issue:
-                stride = max(1, math.ceil(len(lap.points) / 800))
-                points = lap.points[::stride]
-                if points[-1] != lap.points[-1]:
-                    points.append(lap.points[-1])
-                row["points"] = [[round(p.distance, 2), p.ms, p.speed, round(p.throttle), round(p.brake)]
-                                 for p in points]
+                row["points"] = lap_points(lap)
             rows.append(row)
         return rows

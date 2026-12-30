@@ -29,4 +29,8 @@ Bu hesap yalnızca iki turun ortak mesafe aralığında yapılır. Grafiğin son
 
 [HTML raporu](TERMINAL.md#rapor) aynı tur uygunluk kurallarını kullanır. Panelde ham verinin seyreltilmiş bir görünümü, HTML raporunda tüm eşleşmiş noktalar kullanılır.
 
+## Aynı tur numarası iki kez gelirse
+
+Farklı seansların ilk turlarında tur numarası 1 olur. [Session library](15-seans-kutuphanesi.md) her birine ayrı kimlik verir. Grafik yine aynı mesafedeki B − A farkını gösterir. **Swap laps** ile referansı değiştirince bitiş farkının işareti değişir.
+
 [Sonraki ders · Testler](08-test.md) · [Ders dizini](../README.md)

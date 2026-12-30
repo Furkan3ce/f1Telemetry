@@ -54,4 +54,8 @@ Tüm turda eğri, aynı mesafede B’nin geçen süresinden A’nın geçen sür
 
 **Deney.** Referans turunu değiştir. S2 farkı −1,600 saniyeye dönmeli. Ardından [restart demosunu](../KULLANIM.md#demo) izle. Geçersiz denemenin izleri temizlendiğinde iki tamamlanmış turun sektörleri normal demoyla aynı olmalı. [Otomatik testler](../tests/test_sectors.py) iki kayıt üzerinde bu sonucu kontrol eder.
 
+## İki seansta sınırlar değişirse
+
+[Seans karşılaştırması](15-seans-kutuphanesi.md) için pist kimliği ve uzunluğu eşleşmeli. İki seansta da sınırlar biliniyorsa karşılık gelen mesafeler arasında en çok 1 m fark kabul edilir. Bu tolerans Pitwall’un eşleştirme kuralıdır. Bir seansta sınır eksikse **Full lap** aralığı kullanılır.
+
 [Sonraki ders · Arayüz dili](13-arayuz-dili.md) · [Ders dizini](../README.md) · [Kullanım kılavuzu](../KULLANIM.md#sektorler)

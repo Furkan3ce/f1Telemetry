@@ -87,6 +87,7 @@ class Run:
         self.pending = OrderedDict()
         self.length = 0
         self.track = -1
+        self.session_type = 0
         self.boundaries = None
         self.tyre = "—"
         self.timeline = Timeline()
@@ -115,6 +116,7 @@ class Run:
             self.pending.clear()
             self.tyre = "—"
             self.length, self.track, self.boundaries = 0, -1, None
+            self.session_type = 0
         if action in ("restart", "partial"):
             timing = packet.m_lapData[player]
             number = timing.m_currentLapNum
@@ -130,6 +132,7 @@ class Run:
                 self.laps[number].rewound = True
         if kind == 1:
             self.length, self.track = packet.m_trackLength, packet.m_trackId
+            self.session_type = packet.m_sessionType
             s2, s3 = packet.m_sector2LapDistanceStart, packet.m_sector3LapDistanceStart
             self.boundaries = (s2, s3) if 0 < s2 < s3 < self.length else None
         elif kind == 3 and packet.m_eventStringCode == b"FLBK":
@@ -289,7 +292,7 @@ def split_summary(run, laps, names):
     return "".join(parts)
 
 
-def render(run, selected, title, source, rejected, *, f1_fastest=None):
+def render(run, selected, title, source, rejected, *, f1_fastest=None, lap_labels=None):
     laps = sorted(run.laps.items())
     usable = [n for n, lap in laps if not lap.issue(run.length)]
     if f1_fastest is not None:
@@ -307,7 +310,7 @@ def render(run, selected, title, source, rejected, *, f1_fastest=None):
 
     charts, legend, rows = [], [], []
     selected_laps = [run.laps[n] for n in selected]
-    names = [f"Lap {n}" for n in selected]
+    names = [lap_labels[n] if lap_labels else f"Lap {n}" for n in selected]
     if f1_fastest is not None:
         race = fastest_lap(run.track, run.length)
         names = [f"A · {race.driver} 2025 · Lap {race.n}", f"B · Lap {f1_fastest}"]
@@ -345,6 +348,8 @@ def render(run, selected, title, source, rejected, *, f1_fastest=None):
                     "2025 Grand Prix race lap. The race trace is scaled to the game track length. "
                     "Sector cards use recorded times. Race braking is on (100) or off (0). "
                     "Race data from TracingInsights / FastF1.")
+        elif lap_labels:
+            note = f"Finish gap {gap:+.3f} s. A positive delta means B was slower than A."
         else:
             note = (f"Finish gap {gap:+.3f} s. A positive delta means lap {selected[1]} reached "
                     f"the same distance later than lap {selected[0]}.")
@@ -353,7 +358,8 @@ def render(run, selected, title, source, rejected, *, f1_fastest=None):
 
     for n, lap in laps:
         peak = max((p.speed for p in lap.points), default="—")
-        rows.append(f"<tr><td>{n}</td><td>{lap_time(lap.time_ms)}</td><td>{lap.tyre}</td>"
+        label = lap_labels[n] if lap_labels else n
+        rows.append(f"<tr><td>{label}</td><td>{lap_time(lap.time_ms)}</td><td>{escape(lap.tyre)}</td>"
                     f"<td>{peak}</td><td>{len(lap.points)}</td><td>{lap.issue(run.length) or 'Valid'}</td></tr>")
     template = Template(Path(__file__).with_name("report_template.html").read_text(encoding="utf-8"))
     return template.substitute(title=escape(title), source=escape(source), legend="".join(legend),

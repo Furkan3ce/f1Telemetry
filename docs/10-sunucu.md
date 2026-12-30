@@ -38,4 +38,10 @@ Uygun bir turda `splits` üç sektör süresini milisaniye olarak içerir. `deri
 
 **Deney.** [Sunucu testinde](../tests/test_server.py) bir kaydın nasıl başlatıldığını, UDP mesajlarının nasıl gönderildiğini ve aynı kaydın nasıl yeniden açıldığını incele. Test kendi geçici portlarını seçer.
 
+## Kayıtları canlı akıştan ayır
+
+**Stop** sonrasında sunucu kapalı dosyayı arka planda indeksler. **Sessions** açıldığında `GET /api/library` klasörü tarar. Dosyaları işleyen iş parçacığı sayesinde UDP dinleyicisi yeni paketleri almaya devam eder. [İki turu sorguladığında](TERMINAL.md#library) yalnızca seçilen eğriler tarayıcıya gelir.
+
+**6 · Session library** modunda sunucu UDP soketi açmaz ve oynatıcı başlatmaz. WebSocket ilk mesajla modu bildirir. [Kütüphane](15-seans-kutuphanesi.md) verilerini HTTP istekleriyle alır.
+
 [Sonraki ders · React ve TypeScript](11-panel.md) · [Ders dizini](../README.md)

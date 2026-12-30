@@ -7,26 +7,38 @@ from datetime import datetime
 import json
 from pathlib import Path
 import socket
+import sqlite3
 import time
 import webbrowser
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 import uvicorn
 
 import capture
 from hud_data import Dashboard
 from protocol import HOST, DEFAULT_PORT
 from race_reference import fastest_lap, ReferenceUnavailable
+from session_library import LibraryError, SessionLibrary
 from send_demo import RATE, demo_groups
 
 ROOT = Path(__file__).resolve().parent
+
+
+class SessionDetails(BaseModel):
+    title: str
+    notes: str
+    favourite: int | None
 
 
 class Feed:
     def __init__(self, args):
         self.args = args
         self.mode = "demo" if args.demo else ("replay" if args.replay else "game")
+        if args.library:
+            self.mode = "library"
         self.demo = args.demo
         self.speed = 1.0
         self.started = False
@@ -41,7 +53,7 @@ class Feed:
         self.now = 0.0
         self.error = ""
         self.generation = time.monotonic_ns()
-        if self.mode != "game":
+        if self.mode in ("demo", "replay"):
             if hasattr(self, "stream"):
                 self.stream.close()
             self.stream = self.samples()
@@ -144,21 +156,24 @@ def create_app(args):
     @asynccontextmanager
     async def lifespan(app):
         receiver = None
+        task = None
+        app.state.library = SessionLibrary(ROOT)
         if feed.mode == "game":
             receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             receiver.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1_048_576)
             receiver.setblocking(False)
             receiver.bind((HOST, args.port))
             task = asyncio.create_task(feed.live(receiver))
-        else:
+        elif feed.mode != "library":
             task = asyncio.create_task(feed.playback())
         if args.open:
             asyncio.get_running_loop().call_later(1, webbrowser.open, f"http://{HOST}:{args.http}/")
         try:
             yield
         finally:
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
             if receiver:
                 receiver.close()
             if feed.recording:
@@ -179,6 +194,9 @@ def create_app(args):
         try:
             while True:
                 await ws.send_text(json.dumps(feed.snapshot(), ensure_ascii=False, allow_nan=False))
+                if feed.mode == "library":
+                    await ws.receive_text()
+                    continue
                 await asyncio.sleep(0.1)
         except (WebSocketDisconnect, OSError):
             pass
@@ -198,16 +216,60 @@ def create_app(args):
             return {"trackId": track, "length": length, "reason": str(error)}
         return {"trackId": track, "length": length, "lap": lap}
 
+    @app.exception_handler(LibraryError)
+    @app.exception_handler(ReferenceUnavailable)
+    async def unavailable(request, error):
+        return JSONResponse({"detail": str(error)}, status_code=409)
+
+    # FastAPI dispatches synchronous routes to worker threads, keeping UDP reception responsive.
+    @app.get("/api/library")
+    def library():
+        try:
+            return app.state.library.refresh(lambda: ROOT / "recordings" / feed.file_name if feed.recording else None)
+        except (OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "Cannot open the library. Check recordings/library.sqlite3 and folder access.") from error
+
+    @app.post("/api/library/{session}")
+    def edit_session(session: int, details: SessionDetails, request: Request):
+        if request.headers.get("origin") not in origins:
+            raise HTTPException(403)
+        try:
+            app.state.library.edit(session, details.title, details.notes, details.favourite)
+        except (OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "Cannot save session details.") from error
+        return {"ok": True}
+
+    @app.get("/api/library/compare")
+    def compare(b: int, a: int | None = None, report: bool = False):
+        try:
+            result = app.state.library.compare(a, b, report=report)
+        except (OSError, sqlite3.Error) as error:
+            raise HTTPException(503, "Cannot read the selected laps. Refresh the library.") from error
+        if report:
+            name = f"Pitwall-{a if a is not None else 'F1-2025'}-vs-{b}.html"
+            return HTMLResponse(result, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+        return result
+
+    def index_closed(path):
+        try:
+            app.state.library.index_closed(path)
+        except (OSError, sqlite3.Error):
+            # The next library refresh retries. Recording itself has already succeeded.
+            print("Library update deferred. Open Sessions to retry.", flush=True)
+
     @app.post("/api/{action}")
-    async def control(action: str, request: Request):
+    async def control(action: str, request: Request, background: BackgroundTasks):
         if request.headers.get("origin") not in origins:
             raise HTTPException(403)
         if action == "record" and feed.mode == "game":
             try:
+                stopping = bool(feed.recording)
                 feed.toggle_recording()
+                if stopping:
+                    background.add_task(index_closed, ROOT / "recordings" / feed.file_name)
             except OSError as exc:
                 raise HTTPException(409, str(exc)) from exc
-        elif feed.mode == "game":
+        elif feed.mode in ("game", "library"):
             raise HTTPException(400)
         elif action == "restart":
             feed.reset()
@@ -226,6 +288,7 @@ def create_app(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
+    source.add_argument("--library", action="store_true", help="Browse saved laps without listening for UDP")
     source.add_argument("--demo", action="store_true")
     source.add_argument("--replay", type=Path)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)

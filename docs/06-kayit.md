@@ -15,6 +15,10 @@
 
 Kaynak baytı demo için 1, normal UDP girişi için 0’dır. `<QH` zaman ile uzunluğu küçük uçlu okur. Sunucu veriyi çözmeden önce diske yazdığı için reddedilen bir mesaj da sonradan incelenebilir. Oyunda zamanı geri aldığında dosya yazılmaya devam eder. Hatalı denemeyi analiz aşamasında ayırırız.
 
+## Kaydın kütüphanedeki karşılığı
+
+**Stop** dosyayı kapatır. [Kütüphane](15-seans-kutuphanesi.md) bu dosyadaki seansları ve turları `recordings/library.sqlite3` içine indeksler. Bir kayıt sırasında oyunda yeni bir seans başlatırsan tek dosyada birden fazla seans bulunabilir. **Sessions** ekranında satırı açıp dosya adıyla seans kimliğini karşılaştır. Ad, not ve favori tur veritabanında tutulur. [Yedek alırken](../KULLANIM.md#library) klasörü birlikte kopyala.
+
 ## Aynı kaydı tekrar kullan
 
 [demo.pwl](../ornekler/demo.pwl) dosyasını `Panel.cmd` üzerine sürükle. İlk turu 0,5×, ikinciyi 2× hızla izle. Oynatma hızı mesajlar arasındaki beklemeyi değiştirir. Tur sürelerini doğrudan oyun paketinden alırız.

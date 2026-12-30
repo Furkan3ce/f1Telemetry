@@ -54,7 +54,7 @@ class DocumentationTest(unittest.TestCase):
         rows = dict(re.findall(r"^\| (\d+) \| ([^|]+?) \|", guide, re.M))
         labels = dict(re.findall(r"^echo +(\d+) +(.+?)(?: +- .*)?$", read("Panel.cmd"), re.M))
         modes = {"game": "Live game", "demo": "Demo", "restart": "Restart demo",
-                 "check": "Run tests", "monza": "Monza demo"}
+                 "check": "Run tests", "monza": "Monza demo", "library": "Session library"}
         self.assertEqual(labels, {key: modes[mode] for key, mode in menu})
         self.assertEqual(rows, labels)
         tabs = re.search(r"const tabs\s*=\s*\[(.*?)\]", read("web/src/main.tsx"), re.S)
@@ -86,7 +86,8 @@ class DocumentationTest(unittest.TestCase):
         guide = read("KULLANIM.md")
         for label in ("Live dashboard", "Lap analysis", "Tyre sets", "Record", "Stop",
                       "Restart playback", "Sectors", "Full lap", "Time delta", "Throttle",
-                      "My laps", "F1 2025 fastest"):
+                      "My laps", "F1 2025 fastest", "Sessions", "Recordings", "Samples", "Refresh",
+                      "Compare laps", "Export HTML", "Save details", "Back to library"):
             self.assertIn(label, script)
             self.assertIn(f"**{label}**", guide)
 

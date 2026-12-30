@@ -44,6 +44,24 @@ The [dashboard query](TERMINAL.md#queries) uses `GET /api/reference` separately 
 
 The source is [TracingInsights’ 2025 race data](https://github.com/TracingInsights/2025/tree/dfb3ea3) based on FastF1. The bundled database contains the source notes and Apache 2.0 licence in `metadata`. The Monza demo adapts this trace to simulate a player losing 600 ms in the second sector. [Read the analysis guide](../KULLANIM.md#fastest).
 
+<a id="library"></a>
+## Session library
+
+[session_library.py](../session_library.py) indexes closed PWL files in `recordings/library.sqlite3`. The [bundled race reference](#reference) stays read-only. [Session types in EA’s UDP specification](https://forums.ea.com/t5/s/tghpe58374/attachments/tghpe58374/f1-games-game-info-hub-en/61/4/Data%20Output%20from%20F1%2025%20v3.pdf#page=27) describe the game’s `m_sessionType` codes.
+
+| Index fields | Source and meaning |
+|---|---|
+| `recordings.file`, `size`, `modified`, `present` | Filename, byte count, last modification time in nanoseconds since the Unix epoch and availability at the latest scan. The API returns milliseconds for the browser. |
+| `recordings.sample`, `demo`, `rejected`, `error` | Included example flag, synthetic source flag in the PWL header, rejected packet count and file-level failure message |
+| `sessions.recording`, `uid` | File key and [PacketHeader](#packetheader) field `m_sessionUID`. Decimal text preserves the entire unsigned 64-bit identifier. |
+| `sessions.track`, `length`, `kind`, `s2`, `s3` | [Session packet](#packetsessiondata) track ID, metres, session type and distances to the starts of S2 and S3. The API exposes a type label and a `boundaries` pair when available. |
+| `sessions.title`, `notes`, `favourite` | Optional user label (80 characters), notes (1,000 characters) and preferred eligible lap number within this session |
+| `laps.id`, `session`, `n` | Library lap ID, parent session key and in-game lap number |
+| `laps.ms`, `split1`, `split2`, `split3`, `derived` | Lap and sector times in milliseconds. `derived` is true when S3 was inferred from the lap and first two splits. |
+| `laps.tyre`, `issue`, `trace` | Compound label, exclusion reason (null for eligible laps) and compressed display samples for eligible laps |
+
+`GET /api/library` returns session summaries and file problems. [Requesting a pair](TERMINAL.md#library) returns `first`, `second`, `length` and `boundaries`. Sample columns are metres, elapsed milliseconds, km/h, throttle % and brake %. The [library report](../KULLANIM.md#library) reads full player measurements from the original files.
+
 ## Event codes
 
 Packet ID 3 reserves 12 bytes for event details. The event code determines how many bytes to read. For example, `SGSV` uses the first five.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ChartNoAxesCombined, CircleDot, Flag, Gauge, Thermometer, Timer, Radio, Check,
+import { Activity, ChartNoAxesCombined, CircleDot, Flag, Gauge, Thermometer, Timer, Radio, Check, Library,
   Fuel, Zap, RotateCcw, Pause, Play, Disc3, Circle, Square, Sun, Cloud, CloudRain, ChevronRight } from 'lucide-react'
 import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-ext-500.css'
@@ -11,10 +11,11 @@ import '@fontsource/barlow-condensed/latin-700-italic.css'
 import './style.css'
 import { Car } from './Car'
 import { Analysis, LivePlot } from './Plots'
+import { Sessions } from './Sessions'
 import { clock, names, tyreColor, type Data } from './types'
 
-const tabs = ['Live dashboard', 'Lap analysis', 'Tyre sets']
-const icons = [Activity, ChartNoAxesCombined, Disc3]
+const tabs = ['Live dashboard', 'Lap analysis', 'Tyre sets', 'Sessions']
+const icons = [Activity, ChartNoAxesCombined, Disc3, Library]
 const clamp = (v:number) => Math.min(100, Math.max(0,v))+'%'
 const empty:Data = { mode:'game',demo:false,paused:false,ended:false,epoch:'',now:0,speedFactor:1,
   recording:false,filename:'',count:0,rejected:0,error:'',trace:[],sets:[],wheels:[],port:20777,reset:false,event:'' }
@@ -161,7 +162,7 @@ function Inventory({d}:{d:Data}) {
 }
 
 function App() {
-  const [tab,setTab]=useState(0)
+  const [selected,setTab]=useState(0)
   const [show,setShow]=useState(()=>{
     try {return localStorage.getItem('pitwall.sectors')!=='off'} catch {return true}
   })
@@ -170,23 +171,27 @@ function App() {
     try {localStorage.setItem('pitwall.sectors',show?'off':'on')} catch { /* The preference lasts for this tab only. */ }
   }
   const d=useFeed()||empty
+  const standalone=d.mode==='library'
+  const tab=standalone?3:selected
   const note = d.error||(!d.epoch?'Connecting to the local server…':d.reset?d.event:d.rewound?
     'Mid-lap rewind detected. This lap is excluded from comparisons.':d.mode==='game'&&d.speed==null?
     'Waiting for F1 25 data. UDP target 127.0.0.1 · Port '+d.port+' · Format 2025':'')
   return <>
     <header><div className="bar">
       <div className="logo"><i/><i/><i/><b>PITWALL</b></div>
-      <nav>{tabs.map((name,i)=>{const Icon=icons[i];return <button key={i} aria-current={tab===i?'page':undefined} onClick={()=>setTab(i)}><Icon/>{name}</button>})}</nav>
-      <Controls d={d}/>
+      {standalone?<span>Offline mode</span>:<>
+        <nav>{tabs.map((name,i)=>{const Icon=icons[i];return <button key={i} aria-current={tab===i?'page':undefined} onClick={()=>setTab(i)}><Icon/>{name}</button>})}</nav>
+        <Controls d={d}/>
+      </>}
     </div></header>
     <main>
-      <Context d={d} show={show} toggle={tab===2?undefined:toggle}/>
-      {note&&<div className="note" role="status">{note}</div>}
-      {tab===0?<div className="dashboard"><Driving d={d}/><Timing d={d} show={show}/><LivePlot d={d} show={show}/><Tyres d={d} open={()=>setTab(2)}/></div>:
+      {tab!==3&&<Context d={d} show={show} toggle={tab===2?undefined:toggle}/>}
+      {note&&(tab!==3||d.error)&&<div className="note" role="status">{note}</div>}
+      {tab===3?<Sessions recording={d.recording} show={show} toggle={toggle}/>:tab===0?<div className="dashboard"><Driving d={d}/><Timing d={d} show={show}/><LivePlot d={d} show={show}/><Tyres d={d} open={()=>setTab(2)}/></div>:
         tab===1?<Analysis key={[d.epoch,d.trackId,d.length].join('/')} d={d} show={show}/>:<Inventory d={d}/>}
-      <footer><span><Radio/>{d.mode==='game'?'UDP · '+d.port:d.mode==='demo'?'Simulation · 2 laps':'PWL · '+(d.demo?'Demo':'Replay')}</span>
+      {!standalone&&<footer><span><Radio/>{d.mode==='game'?'UDP · '+d.port:d.mode==='demo'?'Simulation · 2 laps':'PWL · '+(d.demo?'Demo':'Replay')}</span>
         <span>{d.filename&&(d.recording?'● ':'')+d.filename}</span>
-        <span>{d.count.toLocaleString('en-GB')} {d.count===1?'packet':'packets'} · {d.rejected} rejected</span></footer>
+        <span>{d.count.toLocaleString('en-GB')} {d.count===1?'packet':'packets'} · {d.rejected} rejected</span></footer>}
     </main>
   </>
 }

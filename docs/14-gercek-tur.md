@@ -36,4 +36,6 @@ Bu yöntem pist boyunca yaklaşık hizalama sağlar. **S2** kartında doğrudan 
 
 **Deney.** **My laps** görünümüne dön. Tek oyuncu turu olduğu için **Time delta** kapanır. Tekrar **F1 2025 fastest** seç. [Sunucu sorgularında](TERMINAL.md#queries) gerçek turun oyuncu listesine eklenmeden geldiğini doğrula. [Otomatik testler](../tests/test_reference.py) aynı hesabı ve 24 pistin en hızlı temiz turlarını kontrol eder.
 
-[HTML karşılaştırması](../ornekler/Monza-2025.html) · [Ders dizini](../README.md)
+**Sessions** ekranında da **A** için **F1 2025 fastest** seçebilirsin. B için aynı pistte kaydettiğin uygun bir tur yeterli. Referans turu kişisel rekorlara katılmaz.
+
+[Sonraki ders · Seans kütüphanesi](15-seans-kutuphanesi.md) · [HTML karşılaştırması](../ornekler/Monza-2025.html) · [Ders dizini](../README.md)

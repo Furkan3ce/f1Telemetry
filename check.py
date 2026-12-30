@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 
 def snapshot():
     patterns = ("*.py", "tests/*.py", "*.md", "docs/*.md", "Panel.cmd", "report_template.html",
-                "web/package.json", "web/src/*.tsx", "web/src/*.ts")
+                "web/package.json", "web/src/*.tsx", "web/src/*.ts", "web/src/*.css", "ornekler/*.pwl")
     files = (path for pattern in patterns for path in ROOT.glob(pattern))
     return {path: path.stat().st_mtime_ns for path in files if path.exists()}
 

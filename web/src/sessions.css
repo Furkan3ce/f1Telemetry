@@ -1,0 +1,112 @@
+.library {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);margin:18px 0 0}
+.library .library {margin:0}
+.libraryHead,.libraryTrack,.bestStrip,.filterRow,.assign,.sessionRow,.lapSlot,.libraryKey,.libraryKey span {display:flex;align-items:center;gap:12px}
+.libraryHead,.filterRow,.libraryTrack,.libraryKey {flex-wrap:wrap}
+.libraryHead h1,.library .libraryHead button:first-child.layers {margin-right:auto}
+.libraryHead h1 {font-size:21px}
+.libraryHead .switch button {font-size:13px;padding:7px 14px}
+.libraryHead .switch [aria-pressed=true] {background:#293421;color:var(--lime)}
+.library .layers,.libraryAction,.swap,.assign button {justify-content:center;min-height:36px;font-size:13px;gap:8px;white-space:nowrap}
+.libraryAction {background:var(--lime);color:#18200c;border-radius:8px;padding:0 16px;font-weight:700;min-height:40px}
+.libraryAction:hover:not(:disabled) {background:#d7ff92;color:#0d1404}
+.library .libraryAction svg {width:17px}
+.library small,.libraryTrack,.bestStrip span,.lapSlot label,.sessionDetails label {color:var(--muted);font-size:12px;line-height:1.55}
+.libraryTrack svg {color:var(--lime)}
+.libraryTrack {gap:9px}
+.libraryTrack small {margin-left:5px}
+.library [role=alert] {color:var(--red);font-size:13px;overflow-wrap:anywhere}
+.library input,.library textarea,.library select {min-width:0;max-width:100%;height:36px;background:#1a2026;color:var(--ink);border:1px solid #343c46;border-radius:7px;padding:0 10px;font:500 13px 'Inter',sans-serif}
+.library input:focus,.library textarea:focus {outline:2px solid var(--lime);outline-offset:1px}
+.library .note {margin:0;overflow-wrap:anywhere}
+.libraryWarning {color:#ffd34e;border-left:3px solid currentColor;padding:8px 12px;background:#ffd34e0b;overflow-wrap:anywhere;font-size:13px}
+.mobileLetter {display:none}
+.bestStrip {display:grid;grid-template-columns:1.3fr repeat(4,1fr);border-bottom:1px solid var(--edge);padding-bottom:17px}
+.bestStrip span {display:flex;align-items:baseline;gap:10px}
+.bestStrip b {font:500 19px var(--mono);letter-spacing:-.04em;color:var(--ink)}
+.bestStrip span:first-of-type b {color:var(--lime)}
+.slotGrid {display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) auto;gap:16px;align-items:center}
+.lapSlot {--slot:var(--lime);align-items:flex-start}
+.lapSlot.slotB {--slot:var(--purple)}
+.lapSlot strong {color:var(--slot);font:700 28px var(--display);line-height:1.2}
+.lapSlot label,.sessionDetails label,.lapSlot>div {display:grid;gap:7px;min-width:0;width:100%}
+.lapSlot label {color:var(--slot);font-weight:700}
+.lapSlot select {width:100%;text-overflow:ellipsis}
+.lapSlot select[aria-label$=" lap"] {font:500 13px var(--mono)}
+.swap,.assign button {height:36px;width:36px;border-radius:8px;border:1px solid #3c4651;background:#1a2026}
+.library .archive {gap:12px}
+.archive .top {flex-wrap:wrap}
+.archive h2 small {font:500 13px var(--mono)}
+.filterRow {gap:6px}
+.libraryItem {border-top:1px solid var(--edge)}
+.sessionRow {padding:13px 0;gap:clamp(16px,4vw,70px)}
+.sessionRow>button {flex:1;min-width:0;gap:10px;text-align:left}
+.sessionRow>button[aria-expanded=true]>svg {transform:rotate(180deg);color:var(--lime)}
+.sessionRow>button span,.rowBest {display:grid;min-width:0;gap:5px}
+.sessionRow>button b {display:flex;align-items:center;gap:5px;overflow-wrap:anywhere}
+.sessionRow>button b svg {width:14px;color:var(--lime);fill:currentColor}
+.sessionRow small {overflow-wrap:anywhere}
+.rowBest b {font:500 16px var(--mono)}
+.assign {gap:7px}
+.assign button {font-weight:700}
+.assign button[aria-pressed=true]{color:var(--lime);border-color:#b4ed5f80;background:#c0fb560f}
+.assign button+button[aria-pressed=true]{color:var(--purple);border-color:#bb98ff80;background:#bb98ff12}
+.sessionDetails {display:grid;gap:12px;padding:15px;background:#0f1317;border-radius:9px;margin-bottom:12px}
+.sessionDetails form {display:grid;grid-template-columns:1fr 1fr 1.5fr auto;align-items:end;gap:14px}
+.sessionDetails p {overflow-wrap:anywhere}
+.library textarea {height:36px;min-height:36px;resize:vertical;padding:8px 10px}
+.libraryKey {gap:14px 32px}
+.libraryKey span {overflow-wrap:anywhere;gap:9px}
+.libraryKey b {font-size:16px;color:var(--lime)}
+.libraryKey span+span b {color:var(--purple)}
+.library .emptyLibrary {align-items:center;justify-content:center;min-height:330px;text-align:center;gap:16px}
+.emptyLibrary>svg.lucide {width:36px;height:36px;color:var(--lime)}
+@media(max-width:1110px){
+  .bestStrip span {display:grid;gap:3px}
+  .slotGrid {grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}
+  .slotGrid .libraryAction {grid-column:1/-1;justify-self:end}
+  .sessionDetails form {grid-template-columns:1fr 1fr}
+  nav {gap:13px}
+}
+@media(min-width:1001px) and (max-width:1120px){
+  .bar {gap:16px}
+  nav button {font-size:12px;gap:5px}
+  nav button svg.lucide {width:14px}
+}
+@media(max-width:760px){
+  .libraryHead {gap:9px}
+  .libraryHead h1 {flex-basis:100%}
+  .bestStrip {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .bestStrip h2 {grid-column:1/-1}
+  .bestStrip b {font-size:14px}
+  .sessionRow {gap:12px}
+  .rowBest b {font-size:13px}
+  .libraryHead .switch button {font-size:12px;padding:7px}
+  .sessionDetails form {grid-template-columns:1fr}
+  .library .slotGrid {grid-template-columns:minmax(0,1fr) 34px;gap:12px 9px}
+  .slotB {grid-row:2}
+  .slotGrid .swap {grid-column:2;grid-row:1/3;transform:rotate(90deg)}
+  .slotGrid .libraryAction {width:100%}
+  .filterRow {width:100%}
+  .sessionRow {flex-wrap:wrap;justify-content:space-between}
+  .sessionRow>button {flex-basis:100%}
+  .library .archive {gap:15px}
+  .libraryTrack select {max-width:calc(100% - 32px)}
+  .libraryTrack small {margin:0}
+}
+@media(max-width:540px){
+  nav button svg.lucide {display:none}
+  nav button {font-size:11px}
+  .bestStrip {grid-template-columns:repeat(2,1fr)}
+  .bestStrip span {display:flex;gap:6px}
+  .lapSlot {gap:7px}
+  .lapSlot select[aria-label$=" lap"] {font-size:11px}
+  .libraryHead .layers {padding:0 9px;font-size:12px}
+}
+@media(max-width:380px){
+  nav {height:auto;display:grid;grid-template-columns:1fr 1fr;padding-top:5px}
+  nav button {height:34px;justify-content:center}
+  .libraryHead .switch button,.library .layers {font-size:11px}
+  .sessionDetails {padding:10px}
+  .lapSlot>strong {display:none}
+  .mobileLetter {display:inline}
+}

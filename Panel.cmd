@@ -18,6 +18,7 @@ echo Downloading dependencies for the first run...
 "%envpy%" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto fail
 :ready
+if /I "%~1"=="--library" goto library
 if /I "%~1"=="--monza" goto monza
 if /I "%~1"=="--check" goto check
 if /I "%~1"=="--game" goto game
@@ -32,9 +33,11 @@ echo    2   Demo         - two laps
 echo    3   Restart demo - retry lap two
 echo    4   Run tests
 echo    5   Monza demo   - compare with the 2025 race fastest lap
+echo    6   Session library - browse saved laps offline
 echo.
 echo    Drag a .pwl file onto Panel.cmd to replay a recording.
-choice /C 12345 /N /M "Choose [1-5] "
+choice /C 123456 /N /M "Choose [1-6] "
+if errorlevel 6 goto library
 if errorlevel 5 goto monza
 if errorlevel 4 goto check
 if errorlevel 3 goto restart
@@ -52,6 +55,9 @@ goto end
 goto end
 :monza
 "%envpy%" -B -X utf8 hud.py --open --replay ornekler\monza.pwl
+goto end
+:library
+"%envpy%" -B -X utf8 hud.py --open --library
 goto end
 :replay
 "%envpy%" -B -X utf8 hud.py --open --replay "%~f1"

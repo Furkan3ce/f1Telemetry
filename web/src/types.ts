@@ -5,8 +5,17 @@ export type Lap = { n:number; ms:number; tyre:string; issue:string|null; valid:b
 export type RaceLap = { driver:string; n:number; ms:number; tyre:string|null; points:number[][];
   splits:number[]; derivedS3?:never }
 export type Reference = { trackId:number; length:number; lap?:RaceLap; reason?:string }
+export type SavedLap = Lap & {id:number}
+export type Session = {
+  id:number; uid:string; file:string; sample:boolean; demo:boolean; modified:number; kind:string
+  title:string; notes:string; favourite:number|null; track:string; trackId:number; length:number
+  boundaries:[number,number]|null; rejected:number; laps:SavedLap[]
+}
+export type LibraryData = {
+  sessions:Session[]; problems:{file:string;sample:boolean;reason:string}[]
+}
 export type Data = {
-  mode:'game'|'demo'|'replay'; demo:boolean; paused:boolean; ended:boolean; epoch:string; now:number;
+  mode:'game'|'demo'|'replay'|'library'; demo:boolean; paused:boolean; ended:boolean; epoch:string; now:number;
   speedFactor:number; recording:boolean; filename:string; count:number; rejected:number; error:string;
   trackId?:number; track?:string; air?:number; trackTemp?:number; length?:number; session?:number; total?:number; weather?:number;
   boundaries?:[number,number]|null; crossings?:[number,number][];
